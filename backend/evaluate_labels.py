@@ -29,12 +29,14 @@ def assess(case, result):
     return checks
 
 async def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='tmp/labels-before.json');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='tmp/labels-before.json');parser.add_argument('--delay',type=float,default=4);parser.add_argument('--resume',action='store_true');args=parser.parse_args()
     load_dotenv('.env')
     if not os.getenv('GEMINI_API_KEY'): raise SystemExit('A local Gemini key is required.')
     cases=json.loads(Path('backend/tests/label_cases.json').read_text(encoding='utf-8'))
-    results=[]
+    path=Path(args.output)
+    results=json.loads(path.read_text(encoding='utf-8')) if args.resume and path.exists() else []
     for case in cases:
+        if any(r['id']==case['id'] and 'error' not in r for r in results): continue
         try:
             extraction=await gemini(case['source'])
             result=validate(case['source'],extraction,'Gemini')
@@ -45,9 +47,10 @@ async def main():
         except Exception as exc:
             row={**case,'error':getattr(exc,'detail',type(exc).__name__)}
             print(case['id'],'ERROR',row['error'],flush=True)
-        results.append(row)
+        results=[r for r in results if r['id']!=case['id']]+[row]
         path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True)
         path.write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+        await asyncio.sleep(args.delay)
     checks=[c for r in results for c in r.get('checks',[])]
     print(f'{sum(c["passed"] for c in checks)}/{len(checks)} assertions; {sum("error" in r for r in results)} request errors')
 

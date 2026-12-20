@@ -68,6 +68,13 @@ Domain ownership itself IS a Confirmed fact. Keep it separate from missing hosti
 For conflicting dates include EVERY conflicting date as a separate quoted item, even if one question mentions both.
 Quotes should read as complete clauses, preserving the original words without embellishment.'''
 
+PROMPT += '''
+"Could you build three pages?" is a polite request, not speculative scope: Confirmed.
+"We could add booking later" is speculative: Unclear. "No fewer than three pages"
+is a minimum count requirement, and "no more than INR 10000" is a budget cap, not an exclusion.
+For logo/design/copywriting work, extract the stated deliverables and formats under scope.
+Do not invent website/software features for non-software projects.'''
+
 async def gemini(source: str) -> Extraction:
     key = os.environ['GEMINI_API_KEY']
     model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')

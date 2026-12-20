@@ -105,3 +105,15 @@ def test_technical_choices_are_not_presented_as_pages():
     result=review('Use React.',proposal('Use React.',slot='scope'))
     assert '## Technical constraints\n- Use React.' in result['brief']
     assert '## Pages and deliverables\n- Use React.' not in result['brief']
+
+def test_polite_could_does_not_downgrade_explicit_scope():
+    result=review('Could you build three pages?',proposal('build three pages'))
+    assert any(i['status']=='Confirmed' for i in result['items'])
+
+def test_minimum_count_is_not_an_exclusion():
+    result=review('Build no fewer than three pages.',proposal('Build no fewer than three pages.'))
+    assert result['items'][0]['kind']=='requirement'
+
+def test_nonsoftware_projects_do_not_get_software_questions():
+    result=review('Write five product descriptions.',proposal('Write five product descriptions.'))
+    assert not any(i['text'] in ['Feature behaviour','Image responsibility','Domain responsibility'] for i in result['items'] if i['status']=='Missing')

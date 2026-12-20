@@ -19,7 +19,7 @@ SLOTS = {
 VAGUE = re.compile(r'\b(modern|simple|quickly|asap|user[- ]friendly|beautiful|soon|fast|professional|intuitive)\b', re.I)
 HEDGED = re.compile(r'\b(maybe|might|perhaps|possibly|if|unless|could|consider|optional|ideally)\b', re.I)
 NEGATION = re.compile(r"\b(no|not|never|without|exclude|excluding|don.t)\b", re.I)
-EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use)|without|exclude|excluding)\b", re.I)
+EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|fewer|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use)|without|exclude|excluding)\b", re.I)
 RELATIVE_DATE = re.compile(r'\b(asap|soon|quickly|next\s+\w+|tomorrow|today|in\s+(?:\w+|\d+)\s+(?:days?|weeks?|months?))\b', re.I)
 
 # Individual decisions, rather than treating an entire category as settled.
@@ -116,7 +116,8 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         status = p['status']
         context = sentence_context(source, start, start + len(p['quote']))
         # A short quote must not erase surrounding conditions or negation.
-        if VAGUE.search(p['quote']) or HEDGED.search(context):
+        hedge_context=re.sub(r'\bcould\s+(?:you|we|your team)\b','',context,flags=re.I)
+        if VAGUE.search(p['quote']) or HEDGED.search(hedge_context):
             status = 'Unclear'
             p['reason'] = 'Vague or conditional wording needs a client answer.'
         if NEGATION.search(context) and not NEGATION.search(p['quote']):
@@ -157,6 +158,9 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         quote = match.group()
         items.append({'id': uid('vague', str(match.start())), 'text': quote, 'quote': quote, 'status': 'Unclear', 'slot': 'deadline' if quote.lower() in ['asap', 'quickly', 'soon'] else 'features', 'reason': 'Subjective wording: agree on measurable meaning.', 'start': match.start(), 'end': match.end()})
     relevant = ['scope', 'features', 'deadline', 'content', 'budget', 'acceptance']
+    nonsoftware = bool(re.search(r'\b(logo|business card|product descriptions?|copywriting|brochure|poster|illustration)\b',source,re.I)) and not re.search(r'\b(website|site|app|application|software|dashboard|platform)\b',source,re.I)
+    writing = nonsoftware and bool(re.search(r'\b(write|writing|descriptions?|copywriting)\b',source,re.I))
+    if nonsoftware: relevant.remove('features')
     if re.search(r'\b(website|web site|site|landing page)\b', source, re.I): relevant.append('hosting')
     if re.search(r'\b(payment|payments|checkout|refund|upi|cards)\b', source, re.I): relevant.append('payments')
     if re.search(r'\b(booking|bookings|reservation|reservations)\b', source, re.I): relevant.append('booking')
@@ -170,6 +174,8 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
             relevant.remove(domain)
     for decision, slot, title, pattern, question in DECISIONS:
         if slot not in relevant: continue
+        if nonsoftware and decision=='scope_details' and any(i['slot']=='scope' and i['status']=='Confirmed' for i in items): continue
+        if writing and decision in ['text_owner','images_owner']: continue
         group = [i for i in items if i['slot']==slot and i.get('kind')!='exclusion']
         # Broad ambiguity is already visible; specific missing subdecisions can
         # still coexist with known facts within the same category.

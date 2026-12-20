@@ -68,6 +68,8 @@ def assemble_brief(items: list[dict]) -> str:
     if technical: lines.extend(['', '## Technical constraints', *(f'- {quote}' for quote in technical)])
     exclusions = list(dict.fromkeys(i['quote'] for i in items if i['status']=='Confirmed' and i.get('kind')=='exclusion'))
     if exclusions: lines.extend(['', '## Explicitly excluded', *(f'- {quote}' for quote in exclusions)])
+    human=[i['quote'] for i in items if i.get('human_confirmed')]
+    if human: lines.extend(['','## Human-confirmed labels','These labels were confirmed by the person reviewing this draft, not by a new client reply.',*(f'- {q}' for q in human)])
     return '\n'.join(lines)
 
 class Proposal(BaseModel):
@@ -100,6 +102,20 @@ def local_extract(source: str) -> Extraction:
                 break
         items.append(Proposal(text=quote[:500], quote=quote[:1000], status='Unclear', slot=slot, reason='Local review mode: human interpretation required. Gemini is not configured.'))
     return Extraction(items=items)
+
+def questions_for(items: list[dict]) -> list[dict]:
+    questions = []
+    for slot in ['deadline', 'scope', 'booking', 'payments', 'features', 'content', 'acceptance', 'budget', 'hosting']:
+        unresolved = [i for i in items if i['slot'] == slot and i['status'] != 'Confirmed']
+        if unresolved:
+            missing_parts = list(dict.fromkeys(i['question'] for i in unresolved if i['status']=='Missing'))
+            quoted_parts = list(dict.fromkeys(i.get('question') or SLOTS[slot][1] for i in unresolved if i['status']=='Unclear'))
+            # Booking/payment templates already ask the exact unsettled rules.
+            parts = missing_parts if slot in ['booking','payments'] and missing_parts else quoted_parts[:1]+missing_parts
+            parts = list(dict.fromkeys(parts))[:3]
+            quote = next((i['quote'] for i in unresolved if i['quote']), None)
+            questions.append({'id':uid('question',slot),'text':' '.join(parts) + (f' You wrote: “{quote}”' if quote else ''),'slot':slot})
+    return questions
 
 def validate(source: str, extraction: Extraction, provider: str) -> dict:
     items, rejected, seen = [], [], set()
@@ -135,6 +151,15 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         kind = 'exclusion' if EXCLUSION.search(p['quote']) and status=='Confirmed' else 'constraint' if p['slot'] in ['deadline','budget','hosting','acceptance','content'] or re.match(r'\s*(?:use|built? (?:in|with))\b',p['quote'],re.I) else 'requirement'
         # The compiled requirement uses the original phrase, never an AI paraphrase.
         items.append({**p, 'text': p['quote'], 'status': status, 'kind': kind, 'id': uid(p['slot'], p['quote']), 'start': start, 'end': start + len(p['quote'])})
+    # Narrow syntactic recovery: a style adjective must not erase an explicitly
+    # requested website type. No promotion for hedged/negated or local-mode input.
+    if provider!='Local review':
+        pattern=r'\b(?:build|create|develop|need|want)\s+(?:a|an)\s+(?:(?:modern|simple|professional|beautiful|intuitive)\s+)+(website(?:\s+for\s+[^.!?;\n]*?)?)(?=\s+with\b|[.!?;]|$)'
+        for match in re.finditer(pattern,source,re.I):
+            quote=match.group(1)
+            if HEDGED.search(sentence_context(source,match.start(),match.end())) or NEGATION.search(sentence_context(source,match.start(),match.end())): continue
+            if any(i['status']=='Confirmed' and i['quote']==quote for i in items): continue
+            items.append({'id':uid('scope',quote),'text':quote,'quote':quote,'status':'Confirmed','slot':'scope','kind':'requirement','reason':'Explicitly requested project type; subjective style remains unresolved.','start':match.start(1),'end':match.end(1)})
     # Never lose a second explicit launch date when the model mentions only one.
     for match in re.finditer(r'[^.!?;\n]+[.!?;]?', source):
         quote=match.group().strip()
@@ -182,21 +207,11 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         if any(re.search(pattern,i['quote'] or '',re.I) for i in group): continue
         if slot=='features' and any(i['slot']=='booking' and i['status']=='Confirmed' for i in items): continue
         items.append({'id':uid('missing',decision),'text':title,'quote':None,'status':'Missing','kind':'decision','slot':slot,'reason':'This decision is not stated in the verified evidence. Review whether it applies.','question':question,'start':None,'end':None})
-    questions = []
-    for slot in ['deadline', 'scope', 'booking', 'payments', 'features', 'content', 'acceptance', 'budget', 'hosting']:
-        unresolved = [i for i in items if i['slot'] == slot and i['status'] != 'Confirmed']
-        if unresolved:
-            missing_parts = list(dict.fromkeys(i['question'] for i in unresolved if i['status']=='Missing'))
-            quoted_parts = list(dict.fromkeys(i.get('question') or SLOTS[slot][1] for i in unresolved if i['status']=='Unclear'))
-            # Booking/payment templates already ask the exact unsettled rules.
-            parts = missing_parts if slot in ['booking','payments'] and missing_parts else quoted_parts[:1]+missing_parts
-            parts = list(dict.fromkeys(parts))[:3]
-            quote = next((i['quote'] for i in unresolved if i['quote']), None)
-            questions.append({'id':uid('question',slot),'text':' '.join(parts) + (f' You wrote: “{quote}”' if quote else ''),'slot':slot})
+    questions = questions_for(items)
     # Browsers index strings in UTF-16 units, Python in Unicode code points.
     # Convert only at the API boundary so emoji never shift highlighted evidence.
     for item in items:
         if item['start'] is not None:
             item['start'] = len(source[:item['start']].encode('utf-16-le')) // 2
             item['end'] = len(source[:item['end']].encode('utf-16-le')) // 2
-    return {'source': source, 'items': items, 'rejected': rejected, 'questions': questions[:7], 'brief':assemble_brief(items), 'provider': provider, 'notice': 'Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing.'}
+    return {'source': source, 'items': items, 'rejected': rejected, 'questions': questions[:7], 'all_questions': questions, 'extraction': extraction.model_dump(), 'brief':assemble_brief(items), 'provider': provider, 'notice': 'Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing.'}

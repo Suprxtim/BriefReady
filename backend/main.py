@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, ValidationError
 import httpx
 from .engine import Extraction, local_extract, validate
+from .review import ReviewAction, compose
 
 app = FastAPI(title='BriefReady API', version='0.1.0')
 gate = asyncio.Semaphore(3)
@@ -23,12 +24,13 @@ class AnalyzeRequest(BaseModel):
 
 @app.middleware('http')
 async def protections(request: Request, call_next):
-    if request.url.path == '/api/analyze':
+    if request.url.path in ['/api/analyze','/api/compose']:
         # Cap streamed bodies as well as Content-Length. Never log source text.
         body = bytearray()
         async for chunk in request.stream():
             body.extend(chunk)
-            if len(body) > 65536: return JSONResponse({'detail': 'Request is too large.'}, status_code=413)
+            limit=196608 if request.url.path=='/api/compose' else 65536
+            if len(body) > limit: return JSONResponse({'detail': 'Request is too large.'}, status_code=413)
         request._body = bytes(body)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -113,6 +115,18 @@ async def analyze(request: AnalyzeRequest):
         else:
             raise HTTPException(503, 'Gemini is not configured on the server.')
         return validate(request.source, extraction, provider)
+
+class ComposeRequest(AnalyzeRequest):
+    extraction: Extraction
+    actions: list[ReviewAction] = Field(default_factory=list,max_length=120)
+    provider: str = Field(default='Human review',max_length=40)
+
+@app.post('/api/compose')
+def recompose(request: ComposeRequest):
+    try:
+        return compose(request.source,request.extraction,request.actions,request.provider)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from None
 
 dist = Path(__file__).resolve().parent.parent / 'frontend' / 'dist'
 if dist.exists():

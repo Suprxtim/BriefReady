@@ -25,7 +25,7 @@ def test_ai_paraphrase_cannot_add_scope_to_brief():
 ])
 def test_short_quote_does_not_erase_uncertainty(source, quote):
     result = review(source, proposal(quote))
-    assert not any(i['status'] == 'Confirmed' for i in result['items'])
+    assert not any(i['status'] == 'Confirmed' and i.get('quote')==quote for i in result['items'])
 
 def test_original_offsets_include_unicode_and_whitespace():
     source = 'Hello 👋\r\nInclude a contact form.\nThanks!'
@@ -51,7 +51,9 @@ def test_duplicate_proposals_are_removed_and_ids_stable():
     source='Build a website.'
     first=review(source,proposal(source),proposal(source))
     second=review(source,proposal(source))
-    assert first == second
+    assert first['items'] == second['items']
+    assert first['brief'] == second['brief']
+    assert first['questions'] == second['questions']
 
 def test_unclear_is_not_duplicated_as_missing():
     source='Launch ASAP.'
@@ -117,3 +119,9 @@ def test_minimum_count_is_not_an_exclusion():
 def test_nonsoftware_projects_do_not_get_software_questions():
     result=review('Write five product descriptions.',proposal('Write five product descriptions.'))
     assert not any(i['text'] in ['Feature behaviour','Image responsibility','Domain responsibility'] for i in result['items'] if i['status']=='Missing')
+
+def test_style_uncertainty_preserves_explicit_project_type():
+    source='Build a modern website for my gym with booking.'
+    result=review(source,proposal('Build a modern website for my gym',status='Unclear'))
+    assert any(i['quote']=='website for my gym' and i['status']=='Confirmed' for i in result['items'])
+    assert any(i['status']=='Unclear' and 'modern' in (i['quote'] or '') for i in result['items'])

@@ -1,0 +1,8 @@
+[
+  {"id":"vague-gym","source":"Build a modern website for my gym with booking and online payments. Need it ASAP."},
+  {"id":"clear-scope","source":"Build a website with three pages: Home, About and Contact. Use React. I will supply all text and photos by 10 January 2027. Launch by 25 January 2027. Budget is INR 25,000. Include a contact form that emails enquiries to our team. Two revision rounds are included. No online payments."},
+  {"id":"conditional","source":"We need a portfolio website. Maybe add booking if the budget allows. Do not include payments. We want it simple and professional. I can send photos next week, but the copy is not ready."},
+  {"id":"conflicting-dates","source":"Build a one-page launch site with an email signup form. Launch must be on 15 March 2027. Actually, launch must be on 20 March 2027. Both dates are mandatory; we have not decided which one is correct. We will supply the logo."},
+  {"id":"partial-decisions","source":"Create a booking website for a yoga studio. Customers request a class and staff approve it manually. We already own the domain. We will send photos; we have not decided who writes the text. UPI only. No cards. Launch in two weeks."},
+  {"id":"emoji-exclusions","source":"Hi 👋 Please build a landing page with a contact form. No login or online payments. Use our existing logo. The form should email enquiries to hello@example.com. Budget is INR 15,000."}
+]

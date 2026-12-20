@@ -8,7 +8,7 @@ Requires Node.js 22+ and Python 3.11+.
 
 ```powershell
 python -m pip install -r backend/requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Edit .env in your editor. Set GEMINI_API_KEY; never commit the key.
 .\start.ps1
 ```
@@ -33,7 +33,9 @@ With no key, the app explicitly enters **Local review** mode: sentence extractio
 - Vague, conditional and negated wording downgraded for human review.
 - Project-sensitive missing decisions and prioritised client questions.
 - Brief assembled from confirmed **original phrases**, with unresolved fields marked To be confirmed.
-- Editable brief and questions; checklist completion/removal; clipboard and Markdown export.
+- Reversible human label corrections, omissions and not-applicable decisions; preserved evidence and human attribution.
+- Readable brief preview, editable brief/questions, checklist completion/removal, clipboard and Markdown export.
+- Manual edits survive review changes; generated content stays in sync when untouched. Lower-priority questions are accessible.
 - Opt-in browser save, restore and delete. No account, database or automatic saving.
 - Responsive layout, text status labels, focus states and reduced-motion support.
 
@@ -51,7 +53,7 @@ cd frontend
 npm run build
 ```
 
-Backend tests exercise provenance, negation, conditional language, input/body limits, provider retry/quota failures and local mode. Six live Gemini scenarios and 32 provenance/scenario checks passed. Broader model-quality evaluation, real-user feedback and deployment checks remain pending. See `docs/ROUND2_PLAN.md` and `docs/ROUND2_SUBMISSION.md`.
+Backend tests exercise provenance, negation, conditional language, input/body limits, provider retry/quota failures and local mode. Twenty synthetic live requests were evaluated; final recorded responses pass 94 selected checks after validation fixes. See `docs/LABEL_EVALUATION.md` for baseline failures, quota interruptions and the distinction between live calls and replayed validation. Broader model-quality evaluation, real-user feedback and deployment checks remain pending. See `docs/ROUND2_PLAN.md` and `docs/ROUND2_SUBMISSION.md`.
 
 ## Privacy and limitations
 
@@ -64,3 +66,13 @@ This build is local only. Before public deployment add persistent cost/rate cont
 ## AI assistance disclosure
 
 OpenAI Codex assisted with planning, source code, UI styling, tests and documentation. Gemini is the planned runtime extraction provider. React, Vite, FastAPI, Pydantic, httpx and Lucide are external dependencies. No pre-existing product template was used. Participant contribution statements must distinguish assisted implementation from personal review, testing and decisions. Do not claim research, test metrics or deployment that has not happened.
+
+## Label evaluation and review tests
+
+```powershell
+python -X utf8 -m backend.evaluate_labels --output tmp/labels-new.json --delay 4
+cd frontend
+npm test
+```
+
+Live evaluation calls Gemini using the local key. It is opt-in, uses only synthetic fixtures, and may hit quota limits. `--resume` retries only failed requests from an existing result file. Review decisions use the local `/api/compose` endpoint and make no model calls. Older saved drafts remain readable; rerun analysis to enable review controls on drafts without extraction metadata.

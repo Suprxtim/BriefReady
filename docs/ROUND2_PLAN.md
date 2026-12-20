@@ -25,7 +25,11 @@ The page says 19–22 December and 72 hours from 10:00, IST. Use the organiser's
 
 The local core works with live Gemini. Last recorded verification: 26 backend tests passed, production frontend build passed, six synthetic live requests succeeded, and 32 recorded scenario/provenance checks passed. Browser checks verified the live review, brief, questions and checklist. This is a baseline, not evidence of general semantic accuracy or user-task success.
 
-The main remaining risks are label correctness on unseen requests, overwhelming missing-decision lists, fragmentary brief wording, incomplete human review controls, unverified edge-case browser behaviour, and unfinished submission materials. All source files are currently untracked in the local Git repository; no remote repository has been created.
+The main remaining risks are label correctness on unseen requests, overwhelming missing-decision lists, fragmentary brief wording, incomplete human review controls, unverified edge-case browser behaviour, and unfinished submission materials. The baseline and improvements are now recorded in focused local commits. The supplied GitHub remote is connected; no code has been pushed.
+
+## Progress update
+
+Label evaluation and the first review-control/brief-quality pass are complete; see LABEL_EVALUATION.md. Twenty synthetic live requests were evaluated, final recorded validation passes 94 selected assertions, 38 backend and 4 frontend tests pass, and core review actions were browser-checked. Independent label adjudication, broader workflow/accessibility testing, user feedback and submission packaging remain. The numbered stages below retain the full acceptance checklist rather than implying every item is finished.
 
 ## Remaining work, in execution order
 

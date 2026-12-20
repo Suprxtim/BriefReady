@@ -7,7 +7,7 @@ Team: ASTRA. Participant: Supratim Haldar (solo), as stated in the Round 1 propo
 ## Links
 
 - Functioning project: pending, intentionally local while polishing.
-- Repository: local Git repository initialised; remote URL pending.
+- Repository: https://github.com/Suprxtim/BriefReady.git connected as origin; new commits remain local and unpushed.
 - Updated project PDF: pending live integration validation and final screenshots.
 
 ## Implemented baseline
@@ -16,7 +16,7 @@ Source input and side-by-side source evidence; three review labels; exact quote 
 
 ## Validation evidence
 
-Current backend suite: 26 tests passed. Frontend TypeScript and production build passed. Browser smoke checks: example input → local review → editable brief → questions → clipboard copy. Additional tests and subsequent checks should be recorded in the final validation report. Six synthetic live Gemini requests succeeded and 32 scenario/provenance checks passed; see LIVE_VALIDATION.md. Automated failure-path tests are mocked. Broader quality metrics, user studies and deployment are not verified.
+Current backend suite: 38 tests passed; 4 frontend state/export tests passed. Frontend TypeScript and production build passed. Browser smoke checks: example input → local review → editable brief → questions → clipboard copy. Additional tests and subsequent checks should be recorded in the final validation report. Six synthetic live Gemini requests succeeded and 32 scenario/provenance checks passed; see LIVE_VALIDATION.md. Automated failure-path tests are mocked. A 20-request label evaluation is documented in LABEL_EVALUATION.md (including live-versus-replayed results). Broader quality metrics, user studies and deployment are not verified.
 
 ## Changes from Round 1
 

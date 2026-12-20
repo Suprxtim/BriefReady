@@ -1,0 +1,54 @@
+"""Live, opt-in evaluation against pre-authored synthetic expectations.
+
+These checks are selected semantic assertions, not a full human-labelled recall benchmark.
+Run from the repository root: python -m backend.evaluate_labels --output tmp/labels-before.json
+"""
+import argparse
+import asyncio
+import json
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from .engine import validate
+from .main import gemini
+
+def assess(case, result):
+    checks=[]
+    items=result['items']
+    for anchor, status in case.get('expect',[]):
+        matching=[i for i in items if anchor.casefold() in (i.get('quote') or '').casefold()]
+        checks.append({'expect':f'{anchor} → {status}','passed':any(i['status']==status for i in matching) and not any(i['status']=='Confirmed' for i in matching if status=='Unclear')})
+    for title in case.get('must_missing',[]):
+        checks.append({'expect':f'Missing: {title}','passed':any(i['status']=='Missing' and i['text']==title for i in items)})
+    for title in case.get('absent_missing',[]):
+        checks.append({'expect':f'No irrelevant missing: {title}','passed':not any(i['status']=='Missing' and i['text']==title for i in items)})
+    for anchor in case.get('not_exclusion',[]):
+        checks.append({'expect':f'Not exclusion: {anchor}','passed':not any(anchor.casefold() in (i.get('quote') or '').casefold() and i.get('kind')=='exclusion' for i in items)})
+    encoded=case['source'].encode('utf-16-le')
+    checks.append({'expect':'Exact evidence spans','passed':all(encoded[i['start']*2:i['end']*2].decode('utf-16-le')==i['quote'] for i in items if i.get('quote'))})
+    return checks
+
+async def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='tmp/labels-before.json');args=parser.parse_args()
+    load_dotenv('.env')
+    if not os.getenv('GEMINI_API_KEY'): raise SystemExit('A local Gemini key is required.')
+    cases=json.loads(Path('backend/tests/label_cases.json').read_text(encoding='utf-8'))
+    results=[]
+    for case in cases:
+        try:
+            extraction=await gemini(case['source'])
+            result=validate(case['source'],extraction,'Gemini')
+            checks=assess(case,result)
+            row={**case,'checks':checks,'extraction':extraction.model_dump(),'result':result}
+            failures=[c['expect'] for c in checks if not c['passed']]
+            print(case['id'], 'PASS' if not failures else 'FAIL: '+'; '.join(failures),flush=True)
+        except Exception as exc:
+            row={**case,'error':getattr(exc,'detail',type(exc).__name__)}
+            print(case['id'],'ERROR',row['error'],flush=True)
+        results.append(row)
+        path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+    checks=[c for r in results for c in r.get('checks',[])]
+    print(f'{sum(c["passed"] for c in checks)}/{len(checks)} assertions; {sum("error" in r for r in results)} request errors')
+
+if __name__=='__main__':asyncio.run(main())

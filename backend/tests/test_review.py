@@ -61,3 +61,10 @@ def test_compose_api_never_calls_model_and_revalidates_quotes(monkeypatch):
     response=TestClient(app).post('/api/compose',json={'source':SOURCE,'extraction':data,'actions':[]})
     assert len(response.json()['rejected'])==1
     assert 'Invented dashboard' not in response.json()['brief']
+
+def test_uncertain_exclusion_remains_visible_as_unresolved():
+    source='No online payments.'
+    extraction=Extraction.model_validate({'items':[{'text':source,'quote':source,'status':'Confirmed','slot':'payments','reason':'Explicit exclusion.'}]})
+    item=validate(source,extraction,'Test')['items'][0]
+    result=compose(source,extraction,[ReviewAction(id=item['id'],action='uncertain')],'Test')
+    assert 'Clarify “No online payments.”' in result['brief']

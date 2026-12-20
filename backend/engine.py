@@ -52,7 +52,7 @@ def sentence_context(source: str, start: int, end: int) -> str:
 def assemble_brief(items: list[dict]) -> str:
     lines = ['# Project brief', '', 'Draft — review with your client before committing.']
     for slot, (label, _) in SLOTS.items():
-        group = [i for i in items if i['slot'] == slot and i.get('kind') != 'exclusion'
+        group = [i for i in items if i['slot'] == slot and not (i.get('kind') == 'exclusion' and i['status']=='Confirmed')
                  and not (i.get('kind')=='constraint' and slot in ['scope','features'] and i['status']=='Confirmed')]
         if not group: continue
         lines.extend(['', f'## {label}'])

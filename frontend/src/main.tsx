@@ -5,7 +5,7 @@ import './style.css';
 
 import { ManualCopy } from './ManualCopy';
 import { requestReview } from './api';
-import { STORAGE_KEY, serializeDraft, restoreDraft } from './persistence';
+import { STORAGE_KEY, serializeDraft, writeSaved, readSaved } from './persistence';
 import { ReviewCards } from './ReviewCards';
 import { BriefPreview } from './BriefPreview';
 import { LABELS, isDeliverable, mergeReview, questionText, exportDraft, remainingQuestions } from './review';
@@ -52,8 +52,8 @@ function App(){
  }
  function update(values:Partial<Draft>){setDraft(d=>d?{...d,...values}:null)}
  async function copy(text:string){try{await navigator.clipboard.writeText(text);setToast('Copied. Ready to share.')}catch{setManualCopy(text)}}
- function save(){if(!draft||operation.current)return;try{const snapshot=serializeDraft(draft,excluded);localStorage.setItem(STORAGE_KEY,snapshot);setBaseline(snapshot);setSaved(true);setToast('Saved on this browser only.')}catch{setToast('Browser storage is unavailable. Use Download instead.')}}
- function restore(){if(operation.current)return;try{const data=restoreDraft(localStorage.getItem(STORAGE_KEY));if(dirty&&!window.confirm('Replace your unsaved changes with the saved draft?'))return;setDraft(data.draft);setBaseline(serializeDraft(data.draft,data.excluded));setSource(data.draft.review.source);setBaselineSource(data.draft.review.source);setExcluded(data.excluded);setTab('Review');setFilter('All');setPreview(true);setActive(null);setError('');setToast('Saved draft restored.');focusResults()}catch(err){setToast(err instanceof Error?err.message:'Browser storage is unavailable. Your current draft is unchanged.')}}
+ function save(){if(!draft||operation.current)return;try{const snapshot=writeSaved(localStorage,draft,excluded);setBaseline(snapshot);setSaved(true);setToast('Saved on this browser only.')}catch{setToast('Browser storage is unavailable. Use Download instead.')}}
+ function restore(){if(operation.current)return;try{const data=readSaved(localStorage);if(dirty&&!window.confirm('Replace your unsaved changes with the saved draft?'))return;setDraft(data.draft);setBaseline(serializeDraft(data.draft,data.excluded));setSource(data.draft.review.source);setBaselineSource(data.draft.review.source);setExcluded(data.excluded);setTab('Review');setFilter('All');setPreview(true);setActive(null);setError('');setToast('Saved draft restored.');focusResults()}catch(err){setToast(err instanceof Error?err.message:'Browser storage is unavailable. Your current draft is unchanged.')}}
  function removeSaved(){if(operation.current)return;try{localStorage.removeItem(STORAGE_KEY);setSaved(false);setToast('Saved browser draft deleted. The open draft is unchanged.')}catch{setToast('Browser storage is unavailable.')}}
  function download(){if(!draft)return;try{const url=URL.createObjectURL(new Blob([exportDraft(draft,excluded)],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='briefready-project-brief.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);setToast('Markdown download started.')}catch{setError('The download could not start. Copy the brief and questions instead.')}}
  const counts=(s:string)=>draft?.review.items.filter(i=>i.included!==false&&i.status===s).length||0;

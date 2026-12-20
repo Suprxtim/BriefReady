@@ -24,6 +24,15 @@ export function isReview(value:unknown):value is Review {
 export function serializeDraft(draft:Draft,excluded:string[]):string {
  return JSON.stringify({version:1,draft,excluded} satisfies SavedDraft);
 }
+export function writeSaved(storage:Pick<Storage,'setItem'>,draft:Draft,excluded:string[]):string {
+ const snapshot=serializeDraft(draft,excluded);
+ storage.setItem(STORAGE_KEY,snapshot);
+ return snapshot;
+}
+export function readSaved(storage:Pick<Storage,'getItem'>):SavedDraft {
+ let raw:string|null;try{raw=storage.getItem(STORAGE_KEY)}catch{throw new Error('Browser storage is unavailable. Your current draft is unchanged.')}
+ return restoreDraft(raw);
+}
 export function restoreDraft(raw:string|null):SavedDraft {
  const fail=()=>new Error('The saved draft is damaged or uses an unsupported format. Your current draft is unchanged.');
  if(!raw)throw new Error('No saved draft was found. Your current draft is unchanged.');

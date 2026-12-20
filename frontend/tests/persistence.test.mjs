@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {serializeDraft,restoreDraft,isReview} from '../src/persistence.ts';
+import {serializeDraft,restoreDraft,isReview,writeSaved,readSaved} from '../src/persistence.ts';
 const source='Include a contact form.';
 const item={id:'abc',text:source,quote:source,status:'Confirmed',slot:'features',kind:'requirement',start:0,end:source.length,reason:'Explicit',review_action:'uncertain',original_status:'Confirmed'};
 const draft={review:{source,items:[item],questions:[],rejected:[],provider:'Test',notice:''},brief:'# Edited brief\n\nKeep my changes.',questions:'My own questions',checked:['abc'],decisions:{abc:'uncertain'},briefEdited:true,questionsEdited:true};
@@ -25,4 +25,10 @@ test('snapshot includes checklist and decisions for unsaved-change protection',(
  assert.notEqual(before,serializeDraft({...draft,checked:[]},[]));
  assert.notEqual(before,serializeDraft({...draft,decisions:{}},[]));
  assert.notEqual(before,serializeDraft(draft,['abc']));
+});
+test('storage denial is reported and a failed save does not produce a saved snapshot',()=>{
+ const denied={getItem(){throw new DOMException('Blocked','SecurityError')},setItem(){throw new DOMException('Full','QuotaExceededError')}};
+ assert.throws(()=>readSaved(denied),/storage is unavailable/);
+ assert.throws(()=>writeSaved(denied,draft,[]));
+ assert.equal(draft.questions,'My own questions');
 });

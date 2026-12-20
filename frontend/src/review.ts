@@ -5,6 +5,7 @@ export type Action = 'uncertain'|'confirm'|'omit'|'not_applicable';
 export type Draft = {review:Review;brief:string;questions:string;checked:string[];decisions?:Record<string,Action>;briefEdited?:boolean;questionsEdited?:boolean};
 export const LABELS:Record<string,string>={scope:'Pages & deliverables',features:'Feature behaviour',deadline:'Delivery date',content:'Content responsibility',budget:'Budget & constraints',acceptance:'Definition of done',hosting:'Hosting & domain',payments:'Payment rules',booking:'Booking rules'};
 export function questionText(review:Review){return review.questions.map((q,i)=>`${i+1}. ${q.text}`).join('\n\n')}
+export function remainingQuestions(draft:Draft){return (draft.review.all_questions||[]).slice(draft.review.questions.length).filter(q=>!draft.questions.includes(q.text))}
 export function isDeliverable(item:Item){return item.included!==false&&item.status==='Confirmed'&&(!item.kind||item.kind==='requirement')&&['scope','features','payments','booking'].includes(item.slot)}
 export function mergeReview(draft:Draft,review:Review,decisions:Record<string,Action>):Draft {
  return {...draft,review,decisions,brief:draft.briefEdited?draft.brief:review.brief||draft.brief,questions:draft.questionsEdited?draft.questions:questionText(review),checked:draft.checked.filter(id=>review.items.some(i=>i.id===id&&isDeliverable(i)))};

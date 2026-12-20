@@ -16,7 +16,7 @@ Source input and side-by-side source evidence; three review labels; exact quote 
 
 ## Validation evidence
 
-Current backend suite: 38 tests passed; 4 frontend state/export tests passed. Frontend TypeScript and production build passed. Browser smoke checks: example input → local review → editable brief → questions → clipboard copy. Additional tests and subsequent checks should be recorded in the final validation report. Six synthetic live Gemini requests succeeded and 32 scenario/provenance checks passed; see LIVE_VALIDATION.md. Automated failure-path tests are mocked. A 20-request label evaluation is documented in LABEL_EVALUATION.md (including live-versus-replayed results). Broader quality metrics, user studies and deployment are not verified.
+Current backend suite: 38 tests passed; 14 frontend persistence/recovery/state/export tests passed. Frontend TypeScript and production build passed. Browser smoke checks: example input → local review → editable brief → questions → clipboard copy. Additional tests and subsequent checks should be recorded in the final validation report. Six synthetic live Gemini requests succeeded and 32 scenario/provenance checks passed; see LIVE_VALIDATION.md. Automated failure-path tests are mocked. A 20-request label evaluation is documented in LABEL_EVALUATION.md (including live-versus-replayed results). Broader quality metrics, user studies and deployment are not verified.
 
 ## Changes from Round 1
 
@@ -49,3 +49,7 @@ Brief Reconciliation, Ambiguity Explorer and Scenario Stress Test. Acceptance cr
 9. Functioning link, repository and contribution/tool disclosures.
 
 Participant must review and write the final role and contribution statement in their own words. No research results or scores should be fabricated.
+
+## Workflow validation update
+
+The local browser pass verified saved edits/completion across refresh, exact copied/exported content, server disconnect/retry, quota/busy/invalid-response handling, storage/clipboard fallbacks and phone/keyboard navigation. See WORKFLOW_VALIDATION.md for evidence and limits. Tests used synthetic samples; real-user studies and physical-device verification are still pending.

@@ -31,6 +31,10 @@ The main remaining risks are label correctness on unseen requests, overwhelming 
 
 Label evaluation and the first review-control/brief-quality pass are complete; see LABEL_EVALUATION.md. Twenty synthetic live requests were evaluated, final recorded validation passes 94 selected assertions, 38 backend and 4 frontend tests pass, and core review actions were browser-checked. Independent label adjudication, broader workflow/accessibility testing, user feedback and submission packaging remain. The numbered stages below retain the full acceptance checklist rather than implying every item is finished.
 
+## Workflow validation update
+
+Save/restore, copying, downloaded-file contents, error recovery and phone/keyboard checks are complete for the current browser pass. Observed failures were fixed; 38 backend and 14 frontend tests pass. See WORKFLOW_VALIDATION.md for methods and limitations. Next priorities are independent user feedback, physical-device/screen-reader checks where available, and local preparation of the Round 2 submission materials. Deployment remains deferred.
+
 ## Remaining work, in execution order
 
 Estimates are planning ranges for focused work, not a promise or an event deadline. Follow the actual organiser cutoff. Keep all implementation and testing local until the owner requests deployment.

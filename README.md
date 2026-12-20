@@ -76,3 +76,7 @@ npm test
 ```
 
 Live evaluation calls Gemini using the local key. It is opt-in, uses only synthetic fixtures, and may hit quota limits. `--resume` retries only failed requests from an existing result file. Review decisions use the local `/api/compose` endpoint and make no model calls. Older saved drafts remain readable; rerun analysis to enable review controls on drafts without extraction metadata.
+
+## Persistence, recovery and keyboard checks
+
+The workflow pass includes versioned/validated saved drafts, dirty-state protection, clipboard fallback, safe downloads, actionable API errors, keyboard tabs and phone layout checks. See `docs/WORKFLOW_VALIDATION.md` for observed browser/file results, fault injection and remaining device/accessibility limits. The optional QA harness runs separately on loopback port 8001 and is never imported by the production app.

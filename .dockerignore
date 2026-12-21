@@ -1,5 +1,6 @@
 .git
 .env
+.env.*
 .venv
 node_modules
 frontend/node_modules
@@ -7,3 +8,11 @@ frontend/dist
 **/__pycache__
 .pytest_cache
 tmp
+var
+docs
+backend/tests
+.github
+scripts
+**/*.sqlite3
+**/*.sqlite3-*
+**/*.db

@@ -1,0 +1,36 @@
+@layer theme, base, legacy, components, utilities;
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Manrope:wght@400;500;600;650;700;750;800&display=swap');
+@import "tailwindcss";
+@import "./style.css";
+
+@theme inline {
+ --color-background: var(--background);
+ --color-foreground: var(--foreground);
+ --color-card: var(--card);
+ --color-card-foreground: var(--foreground);
+ --color-popover: var(--card);
+ --color-popover-foreground: var(--foreground);
+ --color-primary: var(--primary);
+ --color-primary-foreground: var(--primary-foreground);
+ --color-secondary: var(--secondary);
+ --color-secondary-foreground: var(--foreground);
+ --color-muted: var(--muted);
+ --color-muted-foreground: var(--muted-foreground);
+ --color-accent: var(--accent);
+ --color-accent-foreground: var(--foreground);
+ --color-destructive: #ac4f3a;
+ --color-border: var(--border);
+ --color-input: var(--border);
+ --color-ring: #7b986b;
+ --radius-sm: calc(var(--radius) - 4px);
+ --radius-md: calc(var(--radius) - 2px);
+ --radius-lg: var(--radius);
+ --radius-xl: calc(var(--radius) + 4px);
+ --font-sans: 'DM Sans', sans-serif;
+}
+:root {
+ --background:#f6f5ef; --foreground:#254537; --card:#fffef9;
+ --primary:#244c3a; --primary-foreground:#fffef5; --secondary:#edf1e5;
+ --muted:#eeefe7; --muted-foreground:#6d7968; --accent:#e6edcf;
+ --border:#dce1d2; --radius:.75rem;
+}

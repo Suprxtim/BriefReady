@@ -152,6 +152,11 @@ def ledger(policy):
 
 def get_ledger():
     try:
+        backend=os.getenv('USAGE_BACKEND','sqlite')
+        if backend=='upstash':
+            from .redis_limits import RedisConfig, redis_ledger
+            return redis_ledger(Policy.environment(),RedisConfig.environment())
+        if backend!='sqlite' or os.getenv('VERCEL')=='1': raise ValueError('Persistent shared storage is required')
         return ledger(Policy.environment())
     except (ValueError,InvalidOperation,OSError,sqlite3.Error):
         raise unavailable() from None

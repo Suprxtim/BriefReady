@@ -77,6 +77,19 @@ is a minimum count requirement, and "no more than INR 10000" is a budget cap, no
 For logo/design/copywriting work, extract the stated deliverables and formats under scope.
 Do not invent website/software features for non-software projects.'''
 
+PROMPT += '''
+Keep affirmative clauses separate from exclusions, even within a sentence:
+"Login uses a test account only; no real backend is included" needs two items.
+Preserve grammatical clauses: avoid quotes starting with a detached "and".
+Dates for supplying footage, copy, transcripts or assets belong to content, not deadline.
+Keep production milestones (shoot, prototype, final delivery) distinct and label their purpose.
+A specified runtime response ("If the form fails, show a retry message") is Confirmed
+behaviour, unlike optional inclusion ("add booking if approved"), which is Unclear.
+Project fees, deposits and fee instalments belong to budget, not product payment rules.
+For supplied Figma designs, brand guides, footage or CSVs, preserve the source-material
+responsibility and its date as content evidence. Do not replace it with invented assets.
+Questions should ask one unresolved decision each, not repeat confirmed facts.'''
+
 async def gemini(source: str) -> Extraction:
     key = os.environ['GEMINI_API_KEY']
     model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')

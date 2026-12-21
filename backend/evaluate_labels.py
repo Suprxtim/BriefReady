@@ -7,6 +7,7 @@ import argparse
 import asyncio
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
 from .engine import validate
@@ -29,10 +30,10 @@ def assess(case, result):
     return checks
 
 async def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--output',default='tmp/labels-before.json');parser.add_argument('--delay',type=float,default=4);parser.add_argument('--resume',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--output',default='tmp/labels-before.json');parser.add_argument('--cases',default='backend/tests/label_cases.json');parser.add_argument('--delay',type=float,default=4);parser.add_argument('--resume',action='store_true');args=parser.parse_args()
     load_dotenv('.env')
     if not os.getenv('GEMINI_API_KEY'): raise SystemExit('A local Gemini key is required.')
-    cases=json.loads(Path('backend/tests/label_cases.json').read_text(encoding='utf-8'))
+    cases=json.loads(Path(args.cases).read_text(encoding='utf-8'))
     path=Path(args.output)
     results=json.loads(path.read_text(encoding='utf-8')) if args.resume and path.exists() else []
     for case in cases:
@@ -41,7 +42,7 @@ async def main():
             extraction=await gemini(case['source'])
             result=validate(case['source'],extraction,'Gemini')
             checks=assess(case,result)
-            row={**case,'checks':checks,'extraction':extraction.model_dump(),'result':result}
+            row={**case,'checks':checks,'extraction':extraction.model_dump(),'result':result,'evaluated_at':datetime.now(timezone.utc).isoformat(),'model':os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite')}
             failures=[c['expect'] for c in checks if not c['passed']]
             print(case['id'], 'PASS' if not failures else 'FAIL: '+'; '.join(failures),flush=True)
         except Exception as exc:

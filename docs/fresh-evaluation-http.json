@@ -1,0 +1,223 @@
+{
+  "id": "contract-payment",
+  "source": "Design a six-page PDF brochure for our accounting firm. We supply all copy and images by 2 February 2027. Your fee is INR 9000, paid 50% upfront and 50% after approval. Include two revision rounds. No website or online checkout is part of this project.",
+  "expect": [
+    [
+      "six-page PDF brochure",
+      "Confirmed"
+    ],
+    [
+      "50% upfront",
+      "Confirmed"
+    ],
+    [
+      "No website or online checkout",
+      "Confirmed"
+    ]
+  ],
+  "absent_missing": [
+    "Payment methods",
+    "Refund and failure rules",
+    "Domain responsibility",
+    "Hosting responsibility"
+  ],
+  "result": {
+    "source": "Design a six-page PDF brochure for our accounting firm. We supply all copy and images by 2 February 2027. Your fee is INR 9000, paid 50% upfront and 50% after approval. Include two revision rounds. No website or online checkout is part of this project.",
+    "items": [
+      {
+        "text": "Design a six-page PDF brochure for our accounting firm.",
+        "quote": "Design a six-page PDF brochure for our accounting firm.",
+        "status": "Confirmed",
+        "slot": "scope",
+        "reason": "The deliverable and format are explicitly stated.",
+        "question": "",
+        "kind": "requirement",
+        "id": "98bdee2ca9d1",
+        "start": 0,
+        "end": 55
+      },
+      {
+        "text": "We supply all copy and images by 2 February 2027.",
+        "quote": "We supply all copy and images by 2 February 2027.",
+        "status": "Confirmed",
+        "slot": "content",
+        "reason": "Client responsibility for copy and images along with their delivery date is explicitly stated.",
+        "question": "",
+        "kind": "constraint",
+        "id": "194aacad29cb",
+        "start": 56,
+        "end": 105
+      },
+      {
+        "text": "Your fee is INR 9000, paid 50% upfront and 50% after approval.",
+        "quote": "Your fee is INR 9000, paid 50% upfront and 50% after approval.",
+        "status": "Confirmed",
+        "slot": "budget",
+        "reason": "The fee amount and payment schedule terms are explicitly stated.",
+        "question": "",
+        "kind": "constraint",
+        "id": "051270b7da8c",
+        "start": 106,
+        "end": 168
+      },
+      {
+        "text": "Include two revision rounds.",
+        "quote": "Include two revision rounds.",
+        "status": "Confirmed",
+        "slot": "acceptance",
+        "reason": "The exact number of allowed revision rounds for completion is explicitly stated.",
+        "question": "",
+        "kind": "constraint",
+        "id": "e281a59f4f5c",
+        "start": 169,
+        "end": 197
+      },
+      {
+        "text": "No website or online checkout is part of this project.",
+        "quote": "No website or online checkout is part of this project.",
+        "status": "Confirmed",
+        "slot": "scope",
+        "reason": "Explicit exclusion of website and online checkout is stated.",
+        "question": "",
+        "kind": "exclusion",
+        "id": "c3c1942a8a33",
+        "start": 198,
+        "end": 252
+      },
+      {
+        "id": "1cc1b7955c3d",
+        "text": "Delivery date",
+        "quote": null,
+        "status": "Missing",
+        "kind": "decision",
+        "slot": "deadline",
+        "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+        "question": "What exact calendar date is needed for delivery?",
+        "start": null,
+        "end": null
+      },
+      {
+        "id": "389fb90e0d6b",
+        "text": "Approval criteria",
+        "quote": null,
+        "status": "Missing",
+        "kind": "decision",
+        "slot": "acceptance",
+        "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+        "question": "What must pass for the work to be accepted?",
+        "start": null,
+        "end": null
+      }
+    ],
+    "rejected": [],
+    "questions": [
+      {
+        "id": "c6cc2eb11d55",
+        "text": "What exact calendar date is needed for delivery?",
+        "slot": "deadline"
+      },
+      {
+        "id": "ad32ec8a0ddd",
+        "text": "What must pass for the work to be accepted?",
+        "slot": "acceptance"
+      }
+    ],
+    "all_questions": [
+      {
+        "id": "c6cc2eb11d55",
+        "text": "What exact calendar date is needed for delivery?",
+        "slot": "deadline"
+      },
+      {
+        "id": "ad32ec8a0ddd",
+        "text": "What must pass for the work to be accepted?",
+        "slot": "acceptance"
+      }
+    ],
+    "extraction": {
+      "items": [
+        {
+          "text": "Design a six-page PDF brochure for our accounting firm.",
+          "quote": "Design a six-page PDF brochure for our accounting firm.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "The deliverable and format are explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "We supply all copy and images by 2 February 2027.",
+          "quote": "We supply all copy and images by 2 February 2027.",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Client responsibility for copy and images along with their delivery date is explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "Your fee is INR 9000, paid 50% upfront and 50% after approval.",
+          "quote": "Your fee is INR 9000, paid 50% upfront and 50% after approval.",
+          "status": "Confirmed",
+          "slot": "budget",
+          "reason": "The fee amount and payment schedule terms are explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "Include two revision rounds.",
+          "quote": "Include two revision rounds.",
+          "status": "Confirmed",
+          "slot": "acceptance",
+          "reason": "The exact number of allowed revision rounds for completion is explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "No website or online checkout is part of this project.",
+          "quote": "No website or online checkout is part of this project.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit exclusion of website and online checkout is stated.",
+          "question": ""
+        }
+      ]
+    },
+    "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Design a six-page PDF brochure for our accounting firm.\n\n## Delivery date\nTo be confirmed:\n- Delivery date\n\n## Content responsibility\n- We supply all copy and images by 2 February 2027.\n\n## Budget and constraints\n- Your fee is INR 9000, paid 50% upfront and 50% after approval.\n\n## Definition of done\n- Include two revision rounds.\nTo be confirmed:\n- Approval criteria\n\n## Explicitly excluded\n- No website or online checkout is part of this project.",
+    "provider": "Gemini",
+    "notice": "Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing."
+  },
+  "checks": [
+    {
+      "expect": "six-page PDF brochure → Confirmed",
+      "passed": true
+    },
+    {
+      "expect": "50% upfront → Confirmed",
+      "passed": true
+    },
+    {
+      "expect": "No website or online checkout → Confirmed",
+      "passed": true
+    },
+    {
+      "expect": "No irrelevant missing: Payment methods",
+      "passed": true
+    },
+    {
+      "expect": "No irrelevant missing: Refund and failure rules",
+      "passed": true
+    },
+    {
+      "expect": "No irrelevant missing: Domain responsibility",
+      "passed": true
+    },
+    {
+      "expect": "No irrelevant missing: Hosting responsibility",
+      "passed": true
+    },
+    {
+      "expect": "Exact evidence spans",
+      "passed": true
+    },
+    {
+      "expect": "Fee instalments appear under budget, not product payment rules",
+      "passed": true
+    }
+  ]
+}

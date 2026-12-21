@@ -85,3 +85,7 @@ Live evaluation calls Gemini using the local key. It is opt-in, uses only synthe
 ## Persistence, recovery and keyboard checks
 
 The workflow pass includes versioned/validated saved drafts, dirty-state protection, clipboard fallback, safe downloads, actionable API errors, keyboard tabs and phone layout checks. See `docs/WORKFLOW_VALIDATION.md` for observed browser/file results, fault injection and remaining device/accessibility limits. The optional QA harness runs separately on loopback port 8001 and is never imported by the production app.
+
+## Fresh Round 2 quality evaluation
+
+Twelve new synthetic requests were evaluated with real AI calls before and after fixes. Selected checks improved from 62/71 to 71/71; three final live spot checks and a local HTTP analysis call also passed. Fixes cover non-software applicability, fee instalments, explicit failure behaviour, mixed-language exclusions, readable brief fragments and shorter individual questions. The current suites pass 69 backend and 14 frontend tests. See `docs/FRESH_EVALUATION.md` for recordings, replay distinctions and remaining limitations; these checks are not a general accuracy score or independent user research.

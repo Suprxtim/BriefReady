@@ -7,8 +7,8 @@ Team: ASTRA. Participant: Supratim Haldar (solo), as stated in the Round 1 propo
 ## Links
 
 - Functioning project: pending, intentionally local while polishing.
-- Repository: https://github.com/Suprxtim/BriefReady.git connected as origin; new commits remain local and unpushed.
-- Updated project PDF: pending live integration validation and final screenshots.
+- Repository: https://github.com/Suprxtim/BriefReady.git; landing/workspace commits are pushed. Fresh evaluation improvements are committed locally, pending a later push.
+- Updated project PDF: pending final screenshots and submission assembly.
 
 ## Implemented baseline
 
@@ -16,7 +16,7 @@ Source input and side-by-side source evidence; three review labels; exact quote 
 
 ## Validation evidence
 
-Current backend suite: 38 tests passed; 14 frontend persistence/recovery/state/export tests passed. Frontend TypeScript and production build passed. Browser smoke checks: example input → local review → editable brief → questions → clipboard copy. Additional tests and subsequent checks should be recorded in the final validation report. Six synthetic live Gemini requests succeeded and 32 scenario/provenance checks passed; see LIVE_VALIDATION.md. Automated failure-path tests are mocked. A 20-request label evaluation is documented in LABEL_EVALUATION.md (including live-versus-replayed results). Broader quality metrics, user studies and deployment are not verified.
+Current backend suite: 69 tests passed; 14 frontend persistence/recovery/state/export tests passed. The frontend TypeScript and production build passed during the landing/workspace migration. Browser workflows are documented in WORKFLOW_VALIDATION.md and LANDING_WORKSPACE_VALIDATION.md. Initial live verification is in LIVE_VALIDATION.md; the earlier 20-request evaluation is in LABEL_EVALUATION.md. The fresh 12-request evaluation improved from 62/71 selected checks to 71/71 on a second live pass, followed by three live spot checks and one local HTTP analysis call. See FRESH_EVALUATION.md for raw recordings, fixes and limitations. Automated failure-path tests are mocked. Broader quality metrics, independent human review, user studies and deployment are not verified.
 
 ## Changes from Round 1
 

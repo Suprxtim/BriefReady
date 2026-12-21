@@ -1,0 +1,1104 @@
+[
+  {
+    "id": "photography-delivery",
+    "source": "Photograph 12 ceramic mugs against a white background. Deliver two edited JPG photographs per mug and all original RAW files. The shoot is on 5 February 2027; deliver the edited images by 9 February 2027. One revision round is included. Our studio supplies the mugs.",
+    "expect": [
+      [
+        "RAW",
+        "Confirmed"
+      ],
+      [
+        "One revision round",
+        "Confirmed"
+      ]
+    ],
+    "absent_missing": [
+      "Hosting responsibility",
+      "Domain responsibility",
+      "Feature behaviour"
+    ],
+    "checks": [
+      {
+        "expect": "RAW → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "One revision round → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "No irrelevant missing: Hosting responsibility",
+        "passed": true
+      },
+      {
+        "expect": "No irrelevant missing: Domain responsibility",
+        "passed": true
+      },
+      {
+        "expect": "No irrelevant missing: Feature behaviour",
+        "passed": true
+      },
+      {
+        "expect": "Exact evidence spans",
+        "passed": true
+      }
+    ],
+    "extraction": {
+      "items": [
+        {
+          "text": "Photograph 12 ceramic mugs against a white background",
+          "quote": "Photograph 12 ceramic mugs against a white background.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable requirement",
+          "question": ""
+        },
+        {
+          "text": "Deliver two edited JPG photographs per mug and all original RAW files",
+          "quote": "Deliver two edited JPG photographs per mug and all original RAW files.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable format requirement",
+          "question": ""
+        },
+        {
+          "text": "The shoot is on 5 February 2027",
+          "quote": "The shoot is on 5 February 2027",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit shoot date",
+          "question": ""
+        },
+        {
+          "text": "Deliver the edited images by 9 February 2027",
+          "quote": "deliver the edited images by 9 February 2027.",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit delivery date",
+          "question": ""
+        },
+        {
+          "text": "One revision round is included",
+          "quote": "One revision round is included.",
+          "status": "Confirmed",
+          "slot": "acceptance",
+          "reason": "Explicit acceptance term",
+          "question": ""
+        },
+        {
+          "text": "Our studio supplies the mugs",
+          "quote": "Our studio supplies the mugs.",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Explicit source material responsibility",
+          "question": ""
+        }
+      ]
+    },
+    "result": {
+      "source": "Photograph 12 ceramic mugs against a white background. Deliver two edited JPG photographs per mug and all original RAW files. The shoot is on 5 February 2027; deliver the edited images by 9 February 2027. One revision round is included. Our studio supplies the mugs.",
+      "items": [
+        {
+          "text": "Photograph 12 ceramic mugs against a white background.",
+          "quote": "Photograph 12 ceramic mugs against a white background.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable requirement",
+          "question": "",
+          "kind": "requirement",
+          "id": "4c7bebcffbea",
+          "start": 0,
+          "end": 54
+        },
+        {
+          "text": "Deliver two edited JPG photographs per mug and all original RAW files.",
+          "quote": "Deliver two edited JPG photographs per mug and all original RAW files.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable format requirement",
+          "question": "",
+          "kind": "requirement",
+          "id": "81feca082929",
+          "start": 55,
+          "end": 125
+        },
+        {
+          "text": "The shoot is on 5 February 2027",
+          "quote": "The shoot is on 5 February 2027",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit shoot date",
+          "question": "",
+          "kind": "constraint",
+          "id": "fd79ab134c5a",
+          "start": 126,
+          "end": 157
+        },
+        {
+          "text": "deliver the edited images by 9 February 2027.",
+          "quote": "deliver the edited images by 9 February 2027.",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit delivery date",
+          "question": "",
+          "kind": "constraint",
+          "id": "f625445f8cc5",
+          "start": 159,
+          "end": 204
+        },
+        {
+          "text": "One revision round is included.",
+          "quote": "One revision round is included.",
+          "status": "Confirmed",
+          "slot": "acceptance",
+          "reason": "Explicit acceptance term",
+          "question": "",
+          "kind": "constraint",
+          "id": "86b7b6666519",
+          "start": 205,
+          "end": 236
+        },
+        {
+          "text": "Our studio supplies the mugs.",
+          "quote": "Our studio supplies the mugs.",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Explicit source material responsibility",
+          "question": "",
+          "kind": "constraint",
+          "id": "b293da5b53d8",
+          "start": 237,
+          "end": 266
+        },
+        {
+          "id": "097ab38d0741",
+          "text": "Budget",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "budget",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "What budget should the work fit?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "389fb90e0d6b",
+          "text": "Approval criteria",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "acceptance",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "What must pass for the work to be accepted?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "196f89ba28bc",
+          "text": "Source materials delivery date",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "content",
+          "reason": "Source materials need agreement for this project.",
+          "question": "By what date will the source files or materials be available?",
+          "start": null,
+          "end": null
+        }
+      ],
+      "rejected": [],
+      "questions": [
+        {
+          "id": "0a4d98659fc4",
+          "text": "By what date will the source files or materials be available?",
+          "slot": "content"
+        },
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "7df8adb6690b",
+          "text": "What budget should the work fit?",
+          "slot": "budget"
+        }
+      ],
+      "all_questions": [
+        {
+          "id": "0a4d98659fc4",
+          "text": "By what date will the source files or materials be available?",
+          "slot": "content"
+        },
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "7df8adb6690b",
+          "text": "What budget should the work fit?",
+          "slot": "budget"
+        }
+      ],
+      "extraction": {
+        "items": [
+          {
+            "text": "Photograph 12 ceramic mugs against a white background",
+            "quote": "Photograph 12 ceramic mugs against a white background.",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Explicit deliverable requirement",
+            "question": ""
+          },
+          {
+            "text": "Deliver two edited JPG photographs per mug and all original RAW files",
+            "quote": "Deliver two edited JPG photographs per mug and all original RAW files.",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Explicit deliverable format requirement",
+            "question": ""
+          },
+          {
+            "text": "The shoot is on 5 February 2027",
+            "quote": "The shoot is on 5 February 2027",
+            "status": "Confirmed",
+            "slot": "deadline",
+            "reason": "Explicit shoot date",
+            "question": ""
+          },
+          {
+            "text": "Deliver the edited images by 9 February 2027",
+            "quote": "deliver the edited images by 9 February 2027.",
+            "status": "Confirmed",
+            "slot": "deadline",
+            "reason": "Explicit delivery date",
+            "question": ""
+          },
+          {
+            "text": "One revision round is included",
+            "quote": "One revision round is included.",
+            "status": "Confirmed",
+            "slot": "acceptance",
+            "reason": "Explicit acceptance term",
+            "question": ""
+          },
+          {
+            "text": "Our studio supplies the mugs",
+            "quote": "Our studio supplies the mugs.",
+            "status": "Confirmed",
+            "slot": "content",
+            "reason": "Explicit source material responsibility",
+            "question": ""
+          }
+        ]
+      },
+      "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Photograph 12 ceramic mugs against a white background.\n- Deliver two edited JPG photographs per mug and all original RAW files.\n\n## Delivery date\n- The shoot is on 5 February 2027\n- deliver the edited images by 9 February 2027.\n\n## Content responsibility\n- Our studio supplies the mugs.\nTo be confirmed:\n- Source materials delivery date\n\n## Budget and constraints\nTo be confirmed:\n- Budget\n\n## Definition of done\n- One revision round is included.\nTo be confirmed:\n- Approval criteria",
+      "provider": "Gemini",
+      "notice": "Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing."
+    },
+    "evaluated_at": "2026-12-21T06:39:45.168583+00:00",
+    "model": "gemini-3.5-flash-lite"
+  },
+  {
+    "id": "mixed-language",
+    "source": "Hume bakery ke liye website chahiye. Include three pages: Home, Menu and Contact. Menu PDF hum denge by 4 February 2027. Online ordering abhi nahi chahiye. Launch by 12 February 2027. Budget INR 18000.",
+    "expect": [
+      [
+        "three pages",
+        "Confirmed"
+      ],
+      [
+        "Online ordering abhi nahi chahiye",
+        "Confirmed"
+      ],
+      [
+        "12 February 2027",
+        "Confirmed"
+      ]
+    ],
+    "checks": [
+      {
+        "expect": "three pages → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "Online ordering abhi nahi chahiye → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "12 February 2027 → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "Exact evidence spans",
+        "passed": true
+      }
+    ],
+    "extraction": {
+      "items": [
+        {
+          "text": "Website for bakery",
+          "quote": "Hume bakery ke liye website chahiye.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable stated for the bakery website.",
+          "question": ""
+        },
+        {
+          "text": "Three pages: Home, Menu and Contact",
+          "quote": "Include three pages: Home, Menu and Contact.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Specific page count and page names are explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "Menu PDF provided by client by 4 February 2027",
+          "quote": "Menu PDF hum denge by 4 February 2027.",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Client responsibility and delivery date for content are explicitly stated.",
+          "question": ""
+        },
+        {
+          "text": "No online ordering",
+          "quote": "Online ordering abhi nahi chahiye.",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit exclusion of online ordering feature.",
+          "question": ""
+        },
+        {
+          "text": "Launch by 12 February 2027",
+          "quote": "Launch by 12 February 2027.",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit target deadline for the project launch.",
+          "question": ""
+        },
+        {
+          "text": "Budget INR 18000",
+          "quote": "Budget INR 18000.",
+          "status": "Confirmed",
+          "slot": "budget",
+          "reason": "Explicit budget limit provided.",
+          "question": ""
+        }
+      ]
+    },
+    "result": {
+      "source": "Hume bakery ke liye website chahiye. Include three pages: Home, Menu and Contact. Menu PDF hum denge by 4 February 2027. Online ordering abhi nahi chahiye. Launch by 12 February 2027. Budget INR 18000.",
+      "items": [
+        {
+          "text": "Hume bakery ke liye website chahiye.",
+          "quote": "Hume bakery ke liye website chahiye.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable stated for the bakery website.",
+          "question": "",
+          "kind": "requirement",
+          "id": "9f40705cbf2d",
+          "start": 0,
+          "end": 36
+        },
+        {
+          "text": "Include three pages: Home, Menu and Contact.",
+          "quote": "Include three pages: Home, Menu and Contact.",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Specific page count and page names are explicitly stated.",
+          "question": "",
+          "kind": "requirement",
+          "id": "6cdb94251c67",
+          "start": 37,
+          "end": 81
+        },
+        {
+          "text": "Menu PDF hum denge by 4 February 2027.",
+          "quote": "Menu PDF hum denge by 4 February 2027.",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Client responsibility and delivery date for content are explicitly stated.",
+          "question": "",
+          "kind": "constraint",
+          "id": "f4a69b2a6234",
+          "start": 82,
+          "end": 120
+        },
+        {
+          "text": "Online ordering abhi nahi chahiye.",
+          "quote": "Online ordering abhi nahi chahiye.",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit exclusion of online ordering feature.",
+          "question": "",
+          "kind": "exclusion",
+          "id": "cbc437f5cd4e",
+          "start": 121,
+          "end": 155
+        },
+        {
+          "text": "Launch by 12 February 2027.",
+          "quote": "Launch by 12 February 2027.",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit target deadline for the project launch.",
+          "question": "",
+          "kind": "constraint",
+          "id": "c1bcb9f9bccc",
+          "start": 156,
+          "end": 183
+        },
+        {
+          "text": "Budget INR 18000.",
+          "quote": "Budget INR 18000.",
+          "status": "Confirmed",
+          "slot": "budget",
+          "reason": "Explicit budget limit provided.",
+          "question": "",
+          "kind": "constraint",
+          "id": "9e511b9c8895",
+          "start": 184,
+          "end": 201
+        },
+        {
+          "id": "e5aa7874d25d",
+          "text": "Text responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "content",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who will supply the written content?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "fc622005375d",
+          "text": "Image responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "content",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who will supply images and other visual assets?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "389fb90e0d6b",
+          "text": "Approval criteria",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "acceptance",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "What must pass for the work to be accepted?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "4c960ab3af33",
+          "text": "Revision rounds",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "acceptance",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "How many revision rounds are included?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "9024d8b1d66c",
+          "text": "Domain responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "hosting",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who owns and pays for the domain?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "6b33ca2179b5",
+          "text": "Hosting responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "hosting",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who provides and pays for hosting?",
+          "start": null,
+          "end": null
+        }
+      ],
+      "rejected": [],
+      "questions": [
+        {
+          "id": "b7a26a25daeb",
+          "text": "Who will supply the written content?",
+          "slot": "content"
+        },
+        {
+          "id": "ae8753e9b9ae",
+          "text": "Who will supply images and other visual assets?",
+          "slot": "content"
+        },
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "2fdd10e1e393",
+          "text": "How many revision rounds are included?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "ee834ba9687f",
+          "text": "Who owns and pays for the domain?",
+          "slot": "hosting"
+        },
+        {
+          "id": "f6607e788284",
+          "text": "Who provides and pays for hosting?",
+          "slot": "hosting"
+        }
+      ],
+      "all_questions": [
+        {
+          "id": "b7a26a25daeb",
+          "text": "Who will supply the written content?",
+          "slot": "content"
+        },
+        {
+          "id": "ae8753e9b9ae",
+          "text": "Who will supply images and other visual assets?",
+          "slot": "content"
+        },
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "2fdd10e1e393",
+          "text": "How many revision rounds are included?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "ee834ba9687f",
+          "text": "Who owns and pays for the domain?",
+          "slot": "hosting"
+        },
+        {
+          "id": "f6607e788284",
+          "text": "Who provides and pays for hosting?",
+          "slot": "hosting"
+        }
+      ],
+      "extraction": {
+        "items": [
+          {
+            "text": "Website for bakery",
+            "quote": "Hume bakery ke liye website chahiye.",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Explicit deliverable stated for the bakery website.",
+            "question": ""
+          },
+          {
+            "text": "Three pages: Home, Menu and Contact",
+            "quote": "Include three pages: Home, Menu and Contact.",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Specific page count and page names are explicitly stated.",
+            "question": ""
+          },
+          {
+            "text": "Menu PDF provided by client by 4 February 2027",
+            "quote": "Menu PDF hum denge by 4 February 2027.",
+            "status": "Confirmed",
+            "slot": "content",
+            "reason": "Client responsibility and delivery date for content are explicitly stated.",
+            "question": ""
+          },
+          {
+            "text": "No online ordering",
+            "quote": "Online ordering abhi nahi chahiye.",
+            "status": "Confirmed",
+            "slot": "features",
+            "reason": "Explicit exclusion of online ordering feature.",
+            "question": ""
+          },
+          {
+            "text": "Launch by 12 February 2027",
+            "quote": "Launch by 12 February 2027.",
+            "status": "Confirmed",
+            "slot": "deadline",
+            "reason": "Explicit target deadline for the project launch.",
+            "question": ""
+          },
+          {
+            "text": "Budget INR 18000",
+            "quote": "Budget INR 18000.",
+            "status": "Confirmed",
+            "slot": "budget",
+            "reason": "Explicit budget limit provided.",
+            "question": ""
+          }
+        ]
+      },
+      "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Hume bakery ke liye website chahiye.\n- Include three pages: Home, Menu and Contact.\n\n## Delivery date\n- Launch by 12 February 2027.\n\n## Content responsibility\n- Menu PDF hum denge by 4 February 2027.\nTo be confirmed:\n- Text responsibility\n- Image responsibility\n\n## Budget and constraints\n- Budget INR 18000.\n\n## Definition of done\nTo be confirmed:\n- Approval criteria\n- Revision rounds\n\n## Hosting and domain\nTo be confirmed:\n- Domain responsibility\n- Hosting responsibility\n\n## Explicitly excluded\n- Online ordering abhi nahi chahiye.",
+      "provider": "Gemini",
+      "notice": "Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing."
+    },
+    "evaluated_at": "2026-12-21T06:39:51.996399+00:00",
+    "model": "gemini-3.5-flash-lite"
+  },
+  {
+    "id": "conditional-warranty",
+    "source": "Create a five-page restaurant website with an enquiry form. If the form fails to send, show a retry message and retain the typed fields. We supply copy and photographs by 2 February 2027. Launch by 16 February 2027. No online payments. Include 14 days of bug fixes after launch; new features are excluded.",
+    "expect": [
+      [
+        "five-page",
+        "Confirmed"
+      ],
+      [
+        "If the form fails",
+        "Confirmed"
+      ],
+      [
+        "No online payments",
+        "Confirmed"
+      ],
+      [
+        "14 days of bug fixes",
+        "Confirmed"
+      ]
+    ],
+    "absent_missing": [
+      "Payment methods",
+      "Refund and failure rules"
+    ],
+    "checks": [
+      {
+        "expect": "five-page → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "If the form fails → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "No online payments → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "14 days of bug fixes → Confirmed",
+        "passed": true
+      },
+      {
+        "expect": "No irrelevant missing: Payment methods",
+        "passed": true
+      },
+      {
+        "expect": "No irrelevant missing: Refund and failure rules",
+        "passed": true
+      },
+      {
+        "expect": "Exact evidence spans",
+        "passed": true
+      }
+    ],
+    "extraction": {
+      "items": [
+        {
+          "text": "Create a five-page restaurant website",
+          "quote": "Create a five-page restaurant website",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable defined as a five-page restaurant website",
+          "question": ""
+        },
+        {
+          "text": "website with an enquiry form",
+          "quote": "with an enquiry form",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit feature stating the website includes an enquiry form",
+          "question": ""
+        },
+        {
+          "text": "If the form fails to send, show a retry message",
+          "quote": "If the form fails to send, show a retry message",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit runtime response specified for form failure",
+          "question": ""
+        },
+        {
+          "text": "retain the typed fields if the form fails",
+          "quote": "and retain the typed fields",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit form behaviour specified upon failure",
+          "question": ""
+        },
+        {
+          "text": "We supply copy and photographs by 2 February 2027",
+          "quote": "We supply copy and photographs by 2 February 2027",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Explicit client responsibility and content delivery date",
+          "question": ""
+        },
+        {
+          "text": "Launch by 16 February 2027",
+          "quote": "Launch by 16 February 2027",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit project deadline date provided",
+          "question": ""
+        },
+        {
+          "text": "No online payments",
+          "quote": "No online payments",
+          "status": "Confirmed",
+          "slot": "payments",
+          "reason": "Explicit exclusion of online payments",
+          "question": ""
+        },
+        {
+          "text": "Include 14 days of bug fixes after launch",
+          "quote": "Include 14 days of bug fixes after launch",
+          "status": "Confirmed",
+          "slot": "acceptance",
+          "reason": "Explicit post-launch acceptance and bug fix period defined",
+          "question": ""
+        },
+        {
+          "text": "new features are excluded",
+          "quote": "new features are excluded",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit exclusion of new features",
+          "question": ""
+        }
+      ]
+    },
+    "result": {
+      "source": "Create a five-page restaurant website with an enquiry form. If the form fails to send, show a retry message and retain the typed fields. We supply copy and photographs by 2 February 2027. Launch by 16 February 2027. No online payments. Include 14 days of bug fixes after launch; new features are excluded.",
+      "items": [
+        {
+          "text": "Create a five-page restaurant website",
+          "quote": "Create a five-page restaurant website",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit deliverable defined as a five-page restaurant website",
+          "question": "",
+          "kind": "requirement",
+          "id": "3ce473270f9f",
+          "start": 0,
+          "end": 37
+        },
+        {
+          "text": "with an enquiry form",
+          "quote": "with an enquiry form",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit feature stating the website includes an enquiry form",
+          "question": "",
+          "kind": "requirement",
+          "id": "fe718914ae09",
+          "start": 38,
+          "end": 58
+        },
+        {
+          "text": "If the form fails to send, show a retry message",
+          "quote": "If the form fails to send, show a retry message",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit runtime response specified for form failure",
+          "question": "",
+          "kind": "requirement",
+          "id": "679d8bf399f8",
+          "start": 60,
+          "end": 107
+        },
+        {
+          "text": "and retain the typed fields",
+          "quote": "and retain the typed fields",
+          "status": "Confirmed",
+          "slot": "features",
+          "reason": "Explicit form behaviour specified upon failure",
+          "question": "",
+          "kind": "requirement",
+          "id": "2120a31899d8",
+          "start": 108,
+          "end": 135
+        },
+        {
+          "text": "We supply copy and photographs by 2 February 2027",
+          "quote": "We supply copy and photographs by 2 February 2027",
+          "status": "Confirmed",
+          "slot": "content",
+          "reason": "Explicit client responsibility and content delivery date",
+          "question": "",
+          "kind": "constraint",
+          "id": "ecca50624cb0",
+          "start": 137,
+          "end": 186
+        },
+        {
+          "text": "Launch by 16 February 2027",
+          "quote": "Launch by 16 February 2027",
+          "status": "Confirmed",
+          "slot": "deadline",
+          "reason": "Explicit project deadline date provided",
+          "question": "",
+          "kind": "constraint",
+          "id": "e8b13fc0f6c7",
+          "start": 188,
+          "end": 214
+        },
+        {
+          "text": "No online payments",
+          "quote": "No online payments",
+          "status": "Confirmed",
+          "slot": "payments",
+          "reason": "Explicit exclusion of online payments",
+          "question": "",
+          "kind": "exclusion",
+          "id": "a33c11144993",
+          "start": 216,
+          "end": 234
+        },
+        {
+          "text": "Include 14 days of bug fixes after launch",
+          "quote": "Include 14 days of bug fixes after launch",
+          "status": "Confirmed",
+          "slot": "acceptance",
+          "reason": "Explicit post-launch acceptance and bug fix period defined",
+          "question": "",
+          "kind": "constraint",
+          "id": "9713c41f7652",
+          "start": 236,
+          "end": 277
+        },
+        {
+          "text": "new features are excluded",
+          "quote": "new features are excluded",
+          "status": "Confirmed",
+          "slot": "scope",
+          "reason": "Explicit exclusion of new features",
+          "question": "",
+          "kind": "exclusion",
+          "id": "30a8c662813e",
+          "start": 279,
+          "end": 304
+        },
+        {
+          "id": "097ab38d0741",
+          "text": "Budget",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "budget",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "What budget should the work fit?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "389fb90e0d6b",
+          "text": "Approval criteria",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "acceptance",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "What must pass for the work to be accepted?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "4c960ab3af33",
+          "text": "Revision rounds",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "acceptance",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "How many revision rounds are included?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "9024d8b1d66c",
+          "text": "Domain responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "hosting",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who owns and pays for the domain?",
+          "start": null,
+          "end": null
+        },
+        {
+          "id": "6b33ca2179b5",
+          "text": "Hosting responsibility",
+          "quote": null,
+          "status": "Missing",
+          "kind": "decision",
+          "slot": "hosting",
+          "reason": "This decision is not stated in the verified evidence. Review whether it applies.",
+          "question": "Who provides and pays for hosting?",
+          "start": null,
+          "end": null
+        }
+      ],
+      "rejected": [],
+      "questions": [
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "2fdd10e1e393",
+          "text": "How many revision rounds are included?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "7df8adb6690b",
+          "text": "What budget should the work fit?",
+          "slot": "budget"
+        },
+        {
+          "id": "ee834ba9687f",
+          "text": "Who owns and pays for the domain?",
+          "slot": "hosting"
+        },
+        {
+          "id": "f6607e788284",
+          "text": "Who provides and pays for hosting?",
+          "slot": "hosting"
+        }
+      ],
+      "all_questions": [
+        {
+          "id": "ad32ec8a0ddd",
+          "text": "What must pass for the work to be accepted?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "2fdd10e1e393",
+          "text": "How many revision rounds are included?",
+          "slot": "acceptance"
+        },
+        {
+          "id": "7df8adb6690b",
+          "text": "What budget should the work fit?",
+          "slot": "budget"
+        },
+        {
+          "id": "ee834ba9687f",
+          "text": "Who owns and pays for the domain?",
+          "slot": "hosting"
+        },
+        {
+          "id": "f6607e788284",
+          "text": "Who provides and pays for hosting?",
+          "slot": "hosting"
+        }
+      ],
+      "extraction": {
+        "items": [
+          {
+            "text": "Create a five-page restaurant website",
+            "quote": "Create a five-page restaurant website",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Explicit deliverable defined as a five-page restaurant website",
+            "question": ""
+          },
+          {
+            "text": "website with an enquiry form",
+            "quote": "with an enquiry form",
+            "status": "Confirmed",
+            "slot": "features",
+            "reason": "Explicit feature stating the website includes an enquiry form",
+            "question": ""
+          },
+          {
+            "text": "If the form fails to send, show a retry message",
+            "quote": "If the form fails to send, show a retry message",
+            "status": "Confirmed",
+            "slot": "features",
+            "reason": "Explicit runtime response specified for form failure",
+            "question": ""
+          },
+          {
+            "text": "retain the typed fields if the form fails",
+            "quote": "and retain the typed fields",
+            "status": "Confirmed",
+            "slot": "features",
+            "reason": "Explicit form behaviour specified upon failure",
+            "question": ""
+          },
+          {
+            "text": "We supply copy and photographs by 2 February 2027",
+            "quote": "We supply copy and photographs by 2 February 2027",
+            "status": "Confirmed",
+            "slot": "content",
+            "reason": "Explicit client responsibility and content delivery date",
+            "question": ""
+          },
+          {
+            "text": "Launch by 16 February 2027",
+            "quote": "Launch by 16 February 2027",
+            "status": "Confirmed",
+            "slot": "deadline",
+            "reason": "Explicit project deadline date provided",
+            "question": ""
+          },
+          {
+            "text": "No online payments",
+            "quote": "No online payments",
+            "status": "Confirmed",
+            "slot": "payments",
+            "reason": "Explicit exclusion of online payments",
+            "question": ""
+          },
+          {
+            "text": "Include 14 days of bug fixes after launch",
+            "quote": "Include 14 days of bug fixes after launch",
+            "status": "Confirmed",
+            "slot": "acceptance",
+            "reason": "Explicit post-launch acceptance and bug fix period defined",
+            "question": ""
+          },
+          {
+            "text": "new features are excluded",
+            "quote": "new features are excluded",
+            "status": "Confirmed",
+            "slot": "scope",
+            "reason": "Explicit exclusion of new features",
+            "question": ""
+          }
+        ]
+      },
+      "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Create a five-page restaurant website\n\n## Feature behaviour\n- with an enquiry form\n- If the form fails to send, show a retry message and retain the typed fields\n\n## Delivery date\n- Launch by 16 February 2027\n\n## Content responsibility\n- We supply copy and photographs by 2 February 2027\n\n## Budget and constraints\nTo be confirmed:\n- Budget\n\n## Definition of done\n- Include 14 days of bug fixes after launch\nTo be confirmed:\n- Approval criteria\n- Revision rounds\n\n## Hosting and domain\nTo be confirmed:\n- Domain responsibility\n- Hosting responsibility\n\n## Explicitly excluded\n- No online payments\n- new features are excluded",
+      "provider": "Gemini",
+      "notice": "Exact quotes verify provenance, not meaning. Review all labels and conditions before sharing."
+    },
+    "evaluated_at": "2026-12-21T06:39:58.882817+00:00",
+    "model": "gemini-3.5-flash-lite"
+  }
+]

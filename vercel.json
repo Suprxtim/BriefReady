@@ -4,6 +4,7 @@
   "functions": {
     "backend/main.py": {
       "maxDuration": 120,
+      "includeFiles": "backend/web/**",
       "excludeFiles": "{.env,.env.*,tmp/**,var/**,.venv/**,.git/**,.pytest_cache/**,frontend/**,public/**,docs/**,scripts/**,backend/tests/**,node_modules/**,**/__pycache__/**}"
     }
   },

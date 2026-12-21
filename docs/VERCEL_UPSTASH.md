@@ -8,6 +8,8 @@ Vercel's native FastAPI integration loads `backend.main:app` using `pyproject.to
 
 Production selects `USAGE_BACKEND=upstash`. Local development retains `USAGE_BACKEND=sqlite`. Vercel mode refuses SQLite instead of creating temporary counters. Browser project saving stays unchanged. Redis stores operational usage metadata, never project messages, drafts, AI output, the AI key or raw client addresses.
 
+The build also creates an ignored `backend/web/` runtime copy, explicitly included in the Python function. FastAPI serves this copy for `/`, `/workspace`, `/workspace/`, `/index.html` and `/assets/*` if the request reaches the function rather than the CDN. The `/index.html` route is essential because internal rewrites use their destination path. No frontend source or secrets are included in this copy.
+
 [FastAPI on Vercel](https://vercel.com/docs/frameworks/backend/fastapi), [Python runtime](https://vercel.com/docs/functions/runtimes/python), [Upstash REST API](https://upstash.com/docs/redis/features/restapi).
 
 ## Shared usage controls
@@ -45,7 +47,7 @@ cd frontend
 npm test
 ```
 
-- 122 backend and 14 frontend tests passed on the verified Python 3.13 environment.
+- 123 backend and 14 frontend tests passed on the verified Python 3.13 environment.
 - Complete locked frontend build/staging passed, with no detected credential values in either output directory. Cleanup refuses symlinks/junctions and unrelated unmarked public folders.
 - `vercel.json` passed the published configuration schema. This checks configuration fields, not Vercel's final generated routing bundle.
 - Shared-instance tests execute the actual Lua through a local REST adapter and fakeredis/Lua. Racing requests, call caps, budgets, expiry, non-refunding/idempotent finalization, clock-day disagreement and malformed/network failures are covered. These are emulator tests, not live Upstash tests.
@@ -63,3 +65,5 @@ The earlier Docker/persistent-disk setup in `DEPLOYMENT_PREP.md` remains an alte
 ## First deployment build correction
 
 The initial Vercel build selected `pyproject.toml`, which previously contained only platform settings. It did not install the dependencies in the separate requirements file, and the build script failed while importing `dotenv`. Runtime dependencies are now declared in the selected manifest, with a uv lockfile and a manifest/pins consistency test. A clean `uv sync` installed all runtime dependencies; importing the build helper and backend, and running the full frontend build/staging script from that clean environment passed. Actual cloud build/runtime verification still follows redeployment.
+
+The first successful deployment returned HTTP 200 for `/api/ready`, but homepage/workspace requests reached FastAPI as `/index.html` and returned 404. The function excluded both previous frontend output paths. The generated runtime copy and explicit HTML route fix this fallback. A regression test copies only backend runtime modules and the compiled web files into an isolated directory, then checks HTML routes, the referenced JS asset and an unknown API 404 without any `frontend/` source directory.

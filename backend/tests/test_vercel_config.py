@@ -1,6 +1,10 @@
 import json
 from pathlib import Path
 import tomllib
+import os
+import shutil
+import subprocess
+import sys
 import pytest
 from starlette.requests import Request
 from fastapi import HTTPException
@@ -28,6 +32,7 @@ def test_vercel_routes_assets_and_security_headers_are_explicit():
     assert project['tool']['vercel']['entrypoint']=='backend.main:app'
     assert 'scripts/build_vercel.py' in project['tool']['vercel']['scripts']['build']
     assert config['functions']['backend/main.py']['maxDuration']==120
+    assert config['functions']['backend/main.py']['includeFiles']=='backend/web/**'
     assert {r['source'] for r in config['rewrites']}=={'/','/workspace','/workspace/'}
     assert all(r['destination']=='/index.html' for r in config['rewrites'])
     assert {h['key']:h['value'] for h in config['headers'][0]['headers']}==SECURITY_HEADERS
@@ -36,6 +41,38 @@ def test_vercel_routes_assets_and_security_headers_are_explicit():
     assert all(path in excluded for path in ['.env.*','tmp/**','var/**','backend/tests/**','frontend/**','public/**'])
     ignored=(ROOT/'.vercelignore').read_text().splitlines()
     assert all(path in ignored for path in ['.env','.env.*','tmp','var','frontend/node_modules'])
+    assert 'backend/web' not in ignored
+
+
+def test_function_bundle_serves_pages_and_assets_without_frontend_source(tmp_path):
+    source=ROOT/'frontend/dist'
+    if not (source/'index.html').exists(): pytest.skip('Build the frontend before testing its runtime bundle.')
+    backend=tmp_path/'backend'; backend.mkdir()
+    for name in ['__init__.py','main.py','engine.py','review.py','limits.py','redis_limits.py','production.py','security.py']:
+        shutil.copyfile(ROOT/'backend'/name,backend/name)
+    shutil.copytree(source,backend/'web')
+    code='''
+from pathlib import Path
+import re
+from fastapi.testclient import TestClient
+from backend.main import app
+assert not Path('frontend').exists()
+client=TestClient(app)
+for route in ['/', '/workspace', '/workspace/', '/index.html']:
+    response=client.get(route)
+    assert response.status_code==200, (route,response.status_code)
+    assert '<div id="root">' in response.text
+html=client.get('/index.html').text
+asset=re.search(r'src="(/assets/[^\"]+\\.js)"',html).group(1)
+assert client.get(asset).status_code==200
+assert client.get('/api/not-real').status_code==404
+print('Isolated function bundle: PASS')
+'''
+    env=os.environ.copy()
+    env.pop('VERCEL',None)
+    env['APP_ALLOWED_HOSTS']='testserver'
+    result=subprocess.run([sys.executable,'-c',code],cwd=tmp_path,env=env,capture_output=True,text=True)
+    assert result.returncode==0,result.stdout+result.stderr
 
 
 def test_frontend_staging_rebuilds_only_its_own_output(tmp_path):
@@ -45,6 +82,7 @@ def test_frontend_staging_rebuilds_only_its_own_output(tmp_path):
     (tmp_path/'public/stale.js').write_text('old artifact')
     stage_frontend(tmp_path)
     assert (tmp_path/'public/index.html').read_text()=='<html>built</html>'
+    assert (tmp_path/'backend/web/index.html').read_text()=='<html>built</html>'
     assert not (tmp_path/'public/stale.js').exists()
     (tmp_path/'public/.briefready-generated').unlink()
     with pytest.raises(RuntimeError,match='not generated'): stage_frontend(tmp_path)

@@ -9,7 +9,7 @@ def test_landing_and_workspace_deep_links_serve_the_app():
     from pathlib import Path
     import pytest
     if not Path('frontend/dist/index.html').exists(): pytest.skip('Build the frontend to test its served pages.')
-    for route in ['/', '/workspace', '/workspace/']:
+    for route in ['/', '/workspace', '/workspace/', '/index.html']:
         response=client.get(route)
         assert response.status_code==200
         assert 'text/html' in response.headers['content-type']

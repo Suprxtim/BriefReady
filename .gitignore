@@ -13,3 +13,4 @@ var/
 !.env.vercel.example
 .vercel/
 public/
+backend/web/

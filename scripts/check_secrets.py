@@ -28,7 +28,7 @@ def contains_secret(data,values):
 
 def scan_artifacts(root):
     failures=[]; values=secret_values(root)
-    for directory in ['frontend/dist','public']:
+    for directory in ['frontend/dist','public','backend/web']:
         for file in (root/directory).rglob('*'):
             if file.is_file() and contains_secret(file.read_bytes().decode('utf-8',errors='replace'),values):
                 failures.append('Credential-shaped value in frontend build: '+file.name)

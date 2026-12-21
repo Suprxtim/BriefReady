@@ -183,10 +183,12 @@ def recompose(request: ComposeRequest):
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from None
 
-dist = Path(__file__).resolve().parent.parent / 'frontend' / 'dist'
+bundled = Path(__file__).resolve().parent / 'web'
+dist = bundled if (bundled/'index.html').is_file() else Path(__file__).resolve().parent.parent / 'frontend' / 'dist'
 if dist.exists():
     app.mount('/assets', StaticFiles(directory=dist / 'assets'), name='assets')
     @app.get('/')
     @app.get('/workspace')
     @app.get('/workspace/')
+    @app.get('/index.html')
     def index(): return FileResponse(dist / 'index.html')

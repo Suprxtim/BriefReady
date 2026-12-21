@@ -15,18 +15,19 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .engine import Extraction, local_extract, validate
 from .review import ReviewAction, compose
 from .limits import enforce_request, get_ledger, reserve_attempt, finish_attempt
-from .production import validate_production
+from .production import validate_production, allowed_hosts
+from .security import SECURITY_HEADERS, client_ip
 
 @asynccontextmanager
 async def lifespan(app):
     validate_production()
     yield
 
-production=os.getenv('APP_ENV')=='production'
+production=os.getenv('APP_ENV')=='production' or os.getenv('VERCEL')=='1'
 app = FastAPI(title='BriefReady API', version='0.1.0',lifespan=lifespan,
               docs_url=None if production else '/docs',redoc_url=None if production else '/redoc',
               openapi_url=None if production else '/openapi.json')
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=[h.strip() for h in os.getenv('APP_ALLOWED_HOSTS','localhost,127.0.0.1,testserver').split(',') if h.strip()])
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=allowed_hosts())
 gate = asyncio.Semaphore(3)
 client_address=ContextVar('client_address',default='local-evaluation')
 
@@ -52,16 +53,12 @@ async def protections(request: Request, call_next):
             if len(body) > limit: return JSONResponse({'detail': 'Request is too large.'}, status_code=413)
         request._body = bytes(body)
         try:
-            await run_in_threadpool(enforce_request,request.client.host if request.client else 'unknown',request.url.path.rsplit('/',1)[1])
+            await run_in_threadpool(enforce_request,client_ip(request),request.url.path.rsplit('/',1)[1])
         except HTTPException as exc:
             return JSONResponse({'detail':exc.detail},status_code=exc.status_code,headers=exc.headers)
     response = await call_next(request)
-    response.headers['X-Content-Type-Options'] = 'nosniff'
-    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers.update(SECURITY_HEADERS)
     response.headers['Cache-Control'] = 'no-store'
-    response.headers['X-Frame-Options'] = 'DENY'
-    response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
-    response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
     return response
 
 @app.get('/api/health')
@@ -71,7 +68,7 @@ def health():
 @app.get('/api/ready')
 def ready():
     try:
-        validate_production()
+        validate_production(check_storage=False)
         get_ledger().check()
     except Exception:
         raise HTTPException(503,'Service is not ready.') from None
@@ -142,7 +139,8 @@ async def gemini(source: str) -> Extraction:
             reservation=await asyncio.to_thread(reserve_attempt,client_address.get(),payload)
             usage=None
             try:
-                response = await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', headers={'x-goog-api-key': key}, json=payload)
+                async with asyncio.timeout(35):
+                    response = await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', headers={'x-goog-api-key': key}, json=payload)
                 response.raise_for_status()
                 data = response.json()
                 usage=data.get('usageMetadata')
@@ -151,7 +149,7 @@ async def gemini(source: str) -> Extraction:
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code == 429: raise HTTPException(503, 'AI quota reached. Please try again later.') from None
                 if exc.response.status_code < 500: raise HTTPException(503, 'AI configuration or request failed. Check the server model and key.') from None
-            except (httpx.RequestError, ValidationError, ValueError, KeyError, IndexError):
+            except (httpx.RequestError, TimeoutError, ValidationError, ValueError, KeyError, IndexError):
                 pass
             finally:
                 await asyncio.to_thread(finish_attempt,reservation,usage,'responded' if usage is not None else 'unverified')
@@ -162,7 +160,7 @@ async def analyze(request: AnalyzeRequest, http: Request):
     if gate.locked(): raise HTTPException(429, 'Reviewer is busy. Try again shortly.')
     async with gate:
         if os.getenv('GEMINI_API_KEY'):
-            token=client_address.set(http.client.host if http.client else 'unknown')
+            token=client_address.set(client_ip(http))
             try:
                 extraction, provider = await gemini(request.source), 'Gemini'
             finally:

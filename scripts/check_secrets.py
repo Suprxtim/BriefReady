@@ -1,5 +1,6 @@
 """Read-only repository/build scan. Never prints credential values or matches."""
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,24 +13,41 @@ PATTERNS=[re.compile(r'AIza[0-9A-Za-z_-]{30,}'),
 def git(root,*args):
     return subprocess.check_output(['git',*args],cwd=root,stderr=subprocess.DEVNULL)
 
+def secret_values(root):
+    values={}
+    for file in root.glob('.env*'):
+        if file.is_file() and not file.name.endswith('.example'): values.update(dotenv_values(file))
+    names={'GEMINI_API_KEY','UPSTASH_REDIS_REST_TOKEN','USAGE_CLIENT_SALT'}
+    values.update({name:os.environ[name] for name in names if os.getenv(name)})
+    return [value for name,value in values.items() if name in names and value and len(value)>=16]
+
+
+def contains_secret(data,values):
+    return bool(any(value in data for value in values) or any(p.search(data) for p in PATTERNS))
+
+
+def scan_artifacts(root):
+    failures=[]; values=secret_values(root)
+    for directory in ['frontend/dist','public']:
+        for file in (root/directory).rglob('*'):
+            if file.is_file() and contains_secret(file.read_bytes().decode('utf-8',errors='replace'),values):
+                failures.append('Credential-shaped value in frontend build: '+file.name)
+    return failures
+
+
 def scan(root):
-    failures=[]
+    failures=[]; values=secret_values(root)
     tracked=git(root,'ls-files','-z').decode().split('\0')
-    key=dotenv_values(root/'.env').get('GEMINI_API_KEY') or ''
-    def contains_secret(data):
-        return bool((len(key)>=16 and key in data) or any(p.search(data) for p in PATTERNS))
     for name in filter(None,tracked):
         path=Path(name)
-        if path.name.startswith('.env') and path.name not in {'.env.example','.env.production.example'}:
+        if path.name.startswith('.env') and path.name not in {'.env.example','.env.production.example','.env.vercel.example'}:
             failures.append('Tracked environment file: '+name)
         file=root/path
-        if file.is_file() and contains_secret(file.read_bytes().decode('utf-8',errors='replace')):
+        if file.is_file() and contains_secret(file.read_bytes().decode('utf-8',errors='replace'),values):
             failures.append('Credential-shaped value in tracked file: '+name)
     history=git(root,'log','--all','--format=','-p').decode('utf-8',errors='replace')
-    if contains_secret(history): failures.append('Credential-shaped value in Git history; inspect privately.')
-    for file in (root/'frontend/dist').rglob('*'):
-        if file.is_file() and contains_secret(file.read_bytes().decode('utf-8',errors='replace')):
-            failures.append('Credential-shaped value in frontend build: '+file.name)
+    if contains_secret(history,values): failures.append('Credential-shaped value in Git history; inspect privately.')
+    failures.extend(scan_artifacts(root))
     if (root/'.env').exists():
         ignored=subprocess.run(['git','check-ignore','--quiet','.env'],cwd=root).returncode==0
         if not ignored: failures.append('Local .env is not ignored.')

@@ -52,7 +52,7 @@ export default function Workspace(){
  useEffect(()=>{fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(d=>setProvider(d.provider)).catch(()=>setProvider('Service unavailable'));try{setSaved(!!localStorage.getItem(STORAGE_KEY))}catch{/* storage may be disabled */}},[]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(t)},[toast]);
  async function analyze(e:React.FormEvent){e.preventDefault();if(operation.current)return;if(draftDirty&&!await ask({title:'Start a new review?',description:'This will replace your current draft and its unsaved changes. Save or download your work first if you want to keep it.',confirmLabel:'Start new review'}))return;operation.current=true;setBusy(true);setError('');try{
-  const review=await requestReview('/api/analyze',{source},85000);
+  const review=await requestReview('/api/analyze',{source},110000);
   const next:Draft={review,brief:assemble(review),questions:questionText(review),checked:[],decisions:{},briefEdited:false,questionsEdited:false};setDraft(next);setBaseline(serializeDraft(next,[]));setBaselineSource(review.source);setTab('Review');setFilter('All');setActive(null);setExcluded([]);setPreview(true);
   focusResults();
  }catch(err){setError(err instanceof Error&&err.name==='TimeoutError'?'This review took too long. Your request is still here; please retry.':err instanceof Error?err.message:'Review failed. Please retry.')}finally{operation.current=false;setBusy(false)}}

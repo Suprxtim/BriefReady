@@ -9,7 +9,7 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY backend/requirements.txt backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
-COPY backend/__init__.py backend/engine.py backend/main.py backend/review.py backend/limits.py backend/production.py backend/
+COPY backend/__init__.py backend/engine.py backend/main.py backend/review.py backend/limits.py backend/redis_limits.py backend/production.py backend/security.py backend/
 COPY --from=web /app/frontend/dist frontend/dist
 RUN useradd --create-home appuser && mkdir -p /app/var && chown appuser:appuser /app/var
 USER appuser

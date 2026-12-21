@@ -12,6 +12,15 @@ from scripts.check_secrets import scan_artifacts
 ROOT=Path(__file__).resolve().parents[2]
 
 
+def test_vercel_python_manifest_contains_the_complete_runtime_lock():
+    project=tomllib.loads((ROOT/'pyproject.toml').read_text())['project']
+    requirements={line.strip() for line in (ROOT/'backend/requirements.txt').read_text().splitlines()
+                  if line.strip() and not line.lstrip().startswith('#')}
+    assert set(project['dependencies'])==requirements
+    assert 'python-dotenv==1.2.2' in project['dependencies']
+    assert project['requires-python']=='>=3.13,<3.14'
+
+
 def test_vercel_routes_assets_and_security_headers_are_explicit():
     config=json.loads((ROOT/'vercel.json').read_text())
     project=tomllib.loads((ROOT/'pyproject.toml').read_text())

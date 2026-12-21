@@ -4,7 +4,7 @@ Status: implemented and checked locally. No accounts, databases, Vercel projects
 
 ## Architecture
 
-Vercel's native FastAPI integration loads `backend.main:app` using `pyproject.toml` and the root `requirements.txt`. Python is pinned to the verified 3.13 minor version. The build script installs/builds the locked frontend and stages compiled files in ignored `public/`. Vercel serves public files from its CDN; explicit homepage/workspace rewrites leave API routes and API 404s intact. `vercel.json` applies security headers to CDN responses, immutable caching to hashed assets, and HTML revalidation. The Python bundle excludes secrets, local data, tests, recordings and frontend source/assets.
+Vercel's native FastAPI integration loads `backend.main:app` using `pyproject.toml`. Its project dependencies declare the complete runtime pins; `uv.lock` records their resolution. A regression check keeps them synchronized with `backend/requirements.txt`, also referenced by the root requirements file. Python is pinned to the verified 3.13 minor version. The build script installs/builds the locked frontend and stages compiled files in ignored `public/`. Vercel serves public files from its CDN; explicit homepage/workspace rewrites leave API routes and API 404s intact. `vercel.json` applies security headers to CDN responses, immutable caching to hashed assets, and HTML revalidation. The Python bundle excludes secrets, local data, tests, recordings and frontend source/assets.
 
 Production selects `USAGE_BACKEND=upstash`. Local development retains `USAGE_BACKEND=sqlite`. Vercel mode refuses SQLite instead of creating temporary counters. Browser project saving stays unchanged. Redis stores operational usage metadata, never project messages, drafts, AI output, the AI key or raw client addresses.
 
@@ -45,7 +45,7 @@ cd frontend
 npm test
 ```
 
-- 121 backend and 14 frontend tests passed on the verified Python 3.13 environment.
+- 122 backend and 14 frontend tests passed on the verified Python 3.13 environment.
 - Complete locked frontend build/staging passed, with no detected credential values in either output directory. Cleanup refuses symlinks/junctions and unrelated unmarked public folders.
 - `vercel.json` passed the published configuration schema. This checks configuration fields, not Vercel's final generated routing bundle.
 - Shared-instance tests execute the actual Lua through a local REST adapter and fakeredis/Lua. Racing requests, call caps, budgets, expiry, non-refunding/idempotent finalization, clock-day disagreement and malformed/network failures are covered. These are emulator tests, not live Upstash tests.
@@ -59,3 +59,7 @@ Real Upstash URL/token, writable permissions, service-side Lua/TTL behaviour, ev
 After that, test from another device: landing and direct workspace reload, review/source labels, recomposition, editing, save/restore, copy/export and useful quota errors. Ensure judges can access the product without deployment protection. Add only the verified public link to the Round 2 PDF.
 
 The earlier Docker/persistent-disk setup in `DEPLOYMENT_PREP.md` remains an alternative, not the selected free-hosting route.
+
+## First deployment build correction
+
+The initial Vercel build selected `pyproject.toml`, which previously contained only platform settings. It did not install the dependencies in the separate requirements file, and the build script failed while importing `dotenv`. Runtime dependencies are now declared in the selected manifest, with a uv lockfile and a manifest/pins consistency test. A clean `uv sync` installed all runtime dependencies; importing the build helper and backend, and running the full frontend build/staging script from that clean environment passed. Actual cloud build/runtime verification still follows redeployment.

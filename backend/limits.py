@@ -50,6 +50,25 @@ def unavailable():
     return HTTPException(503,'Usage protection is unavailable. Please try again later.')
 
 
+def charge_for(policy, input_tokens, output_tokens):
+    return max(1,int((input_tokens*policy.input_price+output_tokens*policy.output_price).to_integral_value(rounding=ROUND_CEILING)))
+
+
+def estimated_charge(policy, payload):
+    # Includes system instructions/schema and deliberate framing headroom.
+    # This remains an estimate, not a provider-certified token upper bound.
+    return charge_for(policy,len(json.dumps(payload,ensure_ascii=False).encode('utf-8'))+4096,policy.output_tokens)
+
+
+def usage_counts(usage):
+    usage=usage if isinstance(usage,dict) else {}
+    def count(name):
+        value=usage.get(name,0)
+        return value if isinstance(value,int) and not isinstance(value,bool) and value>=0 else 0
+    input_tokens=count('promptTokenCount')
+    return input_tokens,max(count('candidatesTokenCount')+count('thoughtsTokenCount'),count('totalTokenCount')-input_tokens)
+
+
 class Ledger:
     def __init__(self, policy, clock=time.time):
         self.policy=policy
@@ -82,6 +101,9 @@ class Ledger:
         # Rotate pseudonymous client identity each UTC day. Never store raw IPs.
         return hmac.new(self.salt,f'{int(now//86400)}|{address}'.encode(),hashlib.sha256).hexdigest()
 
+    def check(self):
+        with self.connect() as db: db.execute('SELECT count(*) FROM attempts')
+
     def request(self, address, route):
         now=self.clock(); client=self.client(address,now)
         limit=self.policy.analyze_minute if route=='analyze' else self.policy.compose_minute
@@ -95,14 +117,11 @@ class Ledger:
             db.execute('INSERT INTO requests VALUES (?,?,?)',(now,client,route))
 
     def cost(self, input_tokens, output_tokens):
-        return max(1,int((input_tokens*self.policy.input_price+output_tokens*self.policy.output_price).to_integral_value(rounding=ROUND_CEILING)))
+        return charge_for(self.policy,input_tokens,output_tokens)
 
     def reserve(self, address, payload):
         now=self.clock(); day=int(now//86400)*86400; client=self.client(address,now)
-        # Deliberately conservative estimate, including schema/system text and
-        # extra framing. It is not a provider-certified token upper bound.
-        input_tokens=len(json.dumps(payload,ensure_ascii=False).encode('utf-8'))+4096
-        charge=self.cost(input_tokens,self.policy.output_tokens)
+        charge=estimated_charge(self.policy,payload)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             count,total=db.execute('SELECT count(*),coalesce(sum(charged_micros),0) FROM attempts WHERE stamp>=?',(day,)).fetchone()
@@ -117,12 +136,7 @@ class Ledger:
             return db.execute('INSERT INTO attempts(stamp,client,charged_micros) VALUES (?,?,?)',(now,client,charge)).lastrowid
 
     def finish(self, attempt, usage=None, outcome='failed'):
-        usage=usage if isinstance(usage,dict) else {}
-        def count(name):
-            value=usage.get(name,0)
-            return value if isinstance(value,int) and not isinstance(value,bool) and value>=0 else 0
-        input_tokens=count('promptTokenCount')
-        output_tokens=max(count('candidatesTokenCount')+count('thoughtsTokenCount'),count('totalTokenCount')-input_tokens)
+        input_tokens,output_tokens=usage_counts(usage)
         # Errors/timeouts retain their full reservation. Missing metadata does
         # too. Never refund an ambiguous provider attempt or an invalid reply.
         charge=self.cost(input_tokens,output_tokens)

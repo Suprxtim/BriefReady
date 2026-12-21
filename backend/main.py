@@ -72,7 +72,7 @@ def health():
 def ready():
     try:
         validate_production()
-        with get_ledger().connect() as db: db.execute('SELECT 1')
+        get_ledger().check()
     except Exception:
         raise HTTPException(503,'Service is not ready.') from None
     return {'status':'ready'}

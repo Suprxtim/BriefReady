@@ -22,7 +22,7 @@ def validate_production():
     if Policy.environment().output_tokens>32768:
         raise RuntimeError('AI_MAX_OUTPUT_TOKENS must not exceed 32768.')
     # Open the persistent ledger now; startup must fail if it cannot be used.
-    with get_ledger().connect() as db: db.execute('SELECT 1')
+    get_ledger().check()
 
 
 if __name__=='__main__':

@@ -4,6 +4,8 @@ Status: prepared and tested locally; no hosting resources created, no deployment
 
 ## Usage and spend controls
 
+The selected free-hosting route is now **Vercel + Upstash**, documented in `VERCEL_UPSTASH.md`. The persistent-disk instructions here describe the retained Docker/SQLite alternative. Serverless production uses shared Redis and needs neither a disk nor Docker.
+
 | Setting | Default | Meaning |
 | --- | ---: | --- |
 | `API_ANALYZE_PER_MINUTE` | 3 | Review submissions per client address in a rolling minute |

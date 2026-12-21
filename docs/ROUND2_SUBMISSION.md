@@ -7,7 +7,7 @@ Team: ASTRA. Participant: Supratim Haldar (solo), as stated in the Round 1 propo
 ## Links
 
 - Functioning project: pending, intentionally local while polishing.
-- Repository: https://github.com/Suprxtim/BriefReady.git; landing/workspace commits are pushed. Fresh evaluation improvements are committed locally, pending a later push.
+- Repository: https://github.com/Suprxtim/BriefReady.git; landing/workspace and fresh evaluation commits are pushed. Deployment preparation and Vercel/Upstash changes are committed locally, pending a later push.
 - Updated project PDF: pending final screenshots and submission assembly.
 
 ## Implemented baseline
@@ -16,7 +16,7 @@ Source input and side-by-side source evidence; three review labels; exact quote 
 
 ## Validation evidence
 
-Current backend suite: 92 tests passed; 14 frontend persistence/recovery/state/export tests passed. The frontend TypeScript and production build passed. Browser workflows are documented in WORKFLOW_VALIDATION.md and LANDING_WORKSPACE_VALIDATION.md. Initial live verification is in LIVE_VALIDATION.md; the earlier 20-request evaluation is in LABEL_EVALUATION.md. The fresh 12-request evaluation improved from 62/71 selected checks to 71/71 on a second live pass, followed by three live spot checks and one local HTTP analysis call. See FRESH_EVALUATION.md for raw recordings, fixes and limitations. Deployment preparation adds persistent operational limits, an estimated-spend cutoff, patched runtime pins, secret scanning and a successful loopback production smoke test; see DEPLOYMENT_PREP.md. Docker image verification and actual hosting are pending. Automated failure-path tests are mocked. Broader quality metrics, independent human review and user studies are not verified.
+Current backend suite: 121 tests passed; 14 frontend persistence/recovery/state/export tests passed. The frontend TypeScript and production build passed. Browser workflows are documented in WORKFLOW_VALIDATION.md and LANDING_WORKSPACE_VALIDATION.md. Initial live verification is in LIVE_VALIDATION.md; the earlier 20-request evaluation is in LABEL_EVALUATION.md. The fresh 12-request evaluation improved from 62/71 selected checks to 71/71 on a second live pass, followed by three live spot checks and one local HTTP analysis call. See FRESH_EVALUATION.md for raw recordings, fixes and limitations. Deployment preparation adds persistent operational limits, an estimated-spend cutoff, patched runtime pins, secret scanning and a successful loopback production smoke test; see DEPLOYMENT_PREP.md. Vercel + Upstash is the selected free-hosting route; see VERCEL_UPSTASH.md for Redis atomicity, CDN/build settings and local verification. Live Upstash and Vercel deployment checks remain pending. Automated failure-path tests are mocked. Broader quality metrics, independent human review and user studies are not verified.
 
 ## Changes from Round 1
 
@@ -28,7 +28,7 @@ Current backend suite: 92 tests passed; 14 frontend persistence/recovery/state/e
 
 ## Implementation and disclosures
 
-React/TypeScript/Vite frontend; FastAPI/Pydantic/httpx backend; Gemini REST structured extraction; no server database; localStorage only on explicit save. AI extraction proposes labels; deterministic code verifies provenance and filters uncertainty. Full details and limitations are in README.md.
+React/TypeScript/Vite frontend; FastAPI/Pydantic/httpx backend; Gemini REST structured extraction; no project database; localStorage only on explicit save; operational SQLite/Upstash counters for usage protection. AI extraction proposes labels; deterministic code verifies provenance and filters uncertainty. Full details and limitations are in README.md.
 
 OpenAI Codex significantly assisted with planning, implementation, tests and documentation. Gemini is the runtime AI provider when configured. Do not claim personal manual authorship of all generated code. Describe your actual architecture decisions, review, modifications and testing in your own words.
 

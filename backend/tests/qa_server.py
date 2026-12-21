@@ -26,6 +26,8 @@ async def block_automatic_copy_for_qa(request:Request,call_next):
 def health(): return {'status':'ok','provider':'Local QA fixtures'}
 
 @app.get('/')
+@app.get('/workspace')
+@app.get('/workspace/')
 def index(request:Request):
     # Faults exist only on the explicitly started loopback QA harness. They do
     # not touch real browser storage or alter the production application's API.

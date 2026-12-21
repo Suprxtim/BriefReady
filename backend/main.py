@@ -113,7 +113,7 @@ async def analyze(request: AnalyzeRequest):
         elif os.getenv('ALLOW_LOCAL_MODE', 'true').lower() == 'true':
             extraction, provider = local_extract(request.source), 'Local review'
         else:
-            raise HTTPException(503, 'Gemini is not configured on the server.')
+            raise HTTPException(503, 'AI analysis is not configured on the server.')
         return validate(request.source, extraction, provider)
 
 class ComposeRequest(AnalyzeRequest):
@@ -132,4 +132,6 @@ dist = Path(__file__).resolve().parent.parent / 'frontend' / 'dist'
 if dist.exists():
     app.mount('/assets', StaticFiles(directory=dist / 'assets'), name='assets')
     @app.get('/')
+    @app.get('/workspace')
+    @app.get('/workspace/')
     def index(): return FileResponse(dist / 'index.html')

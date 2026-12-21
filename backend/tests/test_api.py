@@ -5,6 +5,17 @@ from backend.engine import Extraction
 
 client = TestClient(app)
 
+def test_landing_and_workspace_deep_links_serve_the_app():
+    from pathlib import Path
+    import pytest
+    if not Path('frontend/dist/index.html').exists(): pytest.skip('Build the frontend to test its served pages.')
+    for route in ['/', '/workspace', '/workspace/']:
+        response=client.get(route)
+        assert response.status_code==200
+        assert 'text/html' in response.headers['content-type']
+        assert '<div id="root"></div>' in response.text
+    assert client.get('/api/not-a-real-endpoint').status_code==404
+
 def test_core_local_workflow(monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY', raising=False)
     monkeypatch.setenv('ALLOW_LOCAL_MODE','true')

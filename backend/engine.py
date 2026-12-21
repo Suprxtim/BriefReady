@@ -19,16 +19,16 @@ SLOTS = {
 VAGUE = re.compile(r'\b(modern|simple|quickly|asap|user[- ]friendly|beautiful|soon|fast|professional|intuitive)\b', re.I)
 HEDGED = re.compile(r'\b(maybe|might|perhaps|possibly|if|unless|could|consider|optional|ideally)\b', re.I)
 NEGATION = re.compile(r"\b(no|not|never|without|exclude|excluding|don.t)\b", re.I)
-EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|fewer|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use)|without|exclude|excluding)\b", re.I)
+EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|fewer|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use|change)|never\s+guess|without|exclude|excluded|excluding)\b", re.I)
 RELATIVE_DATE = re.compile(r'\b(asap|soon|quickly|next\s+\w+|tomorrow|today|in\s+(?:\w+|\d+)\s+(?:days?|weeks?|months?))\b', re.I)
 
 # Individual decisions, rather than treating an entire category as settled.
 DECISIONS = [
     ('scope_details','scope','Pages and deliverables',r'\b(pages?|screens?|one-page|deliverables?)\b','Which pages or concrete deliverables are included?'),
     ('behaviour','features','Feature behaviour',r'\b(form|email|submit|search|filter|upload|download|approve|request|reservation|signup|sign.up)\b','What should each requested feature let someone do?'),
-    ('launch','deadline','Delivery date',r'.','What exact calendar date is needed for launch?'),
+    ('launch','deadline','Delivery date',r'.','What exact calendar date is needed for delivery?'),
     ('text_owner','content','Text responsibility',r'\b(text|copy|all content)\b','Who will supply the written content?'),
-    ('images_owner','content','Image responsibility',r'\b(images?|photos?|all content|all assets)\b','Who will supply images and other visual assets?'),
+    ('images_owner','content','Image responsibility',r'\b(images?|photos?|photographs?|all content|all assets)\b','Who will supply images and other visual assets?'),
     ('content_due','content','Content delivery date',r'\b(by|before|on)\s+\d|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b','By what date will the content be ready?'),
     ('budget_amount','budget','Budget',r'\d','What budget should the work fit?'),
     ('approval','acceptance','Approval criteria',r'\b(approve|approval|accepted|acceptance|sign.off|done when|complete when|test)\b','What must pass for the work to be accepted?'),
@@ -105,16 +105,15 @@ def local_extract(source: str) -> Extraction:
 
 def questions_for(items: list[dict]) -> list[dict]:
     questions = []
+    seen = set()
     for slot in ['deadline', 'scope', 'booking', 'payments', 'features', 'content', 'acceptance', 'budget', 'hosting']:
         unresolved = [i for i in items if i['slot'] == slot and i['status'] != 'Confirmed']
-        if unresolved:
-            missing_parts = list(dict.fromkeys(i['question'] for i in unresolved if i['status']=='Missing'))
-            quoted_parts = list(dict.fromkeys(i.get('question') or SLOTS[slot][1] for i in unresolved if i['status']=='Unclear'))
-            # Booking/payment templates already ask the exact unsettled rules.
-            parts = missing_parts if slot in ['booking','payments'] and missing_parts else quoted_parts[:1]+missing_parts
-            parts = list(dict.fromkeys(parts))[:3]
-            quote = next((i['quote'] for i in unresolved if i['quote']), None)
-            questions.append({'id':uid('question',slot),'text':' '.join(parts) + (f' You wrote: “{quote}”' if quote else ''),'slot':slot})
+        for item in unresolved:
+            text = item.get('question') or (f'What should “{item["quote"]}” mean for this project?' if item.get('quote') else SLOTS[slot][1])
+            key = text.strip().casefold()
+            if key in seen: continue
+            seen.add(key)
+            questions.append({'id':uid('question',slot,item['id']),'text':text,'slot':slot})
     return questions
 
 def validate(source: str, extraction: Extraction, provider: str) -> dict:
@@ -131,8 +130,13 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         seen.add(key)
         status = p['status']
         context = sentence_context(source, start, start + len(p['quote']))
+        if p['slot']=='payments' and re.search(r'\b(?:your fee|paid\s+\d+%\s+upfront)\b',context,re.I):
+            p['slot']='budget'
         # A short quote must not erase surrounding conditions or negation.
         hedge_context=re.sub(r'\bcould\s+(?:you|we|your team)\b','',context,flags=re.I)
+        # A specified failure response is behaviour, not optional inclusion.
+        if p['slot']=='features' and re.match(r'\s*if\s+(?:the\s+)?(?:form|payment|upload|request)\s+fails\b',context,re.I) and re.search(r'\b(show|retain|retry|display)\b',context,re.I):
+            hedge_context=re.sub(r'^\s*if\b','',hedge_context,flags=re.I)
         if VAGUE.search(p['quote']) or HEDGED.search(hedge_context):
             status = 'Unclear'
             p['reason'] = 'Vague or conditional wording needs a client answer.'
@@ -183,11 +187,14 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
         quote = match.group()
         items.append({'id': uid('vague', str(match.start())), 'text': quote, 'quote': quote, 'status': 'Unclear', 'slot': 'deadline' if quote.lower() in ['asap', 'quickly', 'soon'] else 'features', 'reason': 'Subjective wording: agree on measurable meaning.', 'start': match.start(), 'end': match.end()})
     relevant = ['scope', 'features', 'deadline', 'content', 'budget', 'acceptance']
-    nonsoftware = bool(re.search(r'\b(logo|business card|product descriptions?|copywriting|brochure|poster|illustration)\b',source,re.I)) and not re.search(r'\b(website|site|app|application|software|dashboard|platform)\b',source,re.I)
+    positive_scope = ' '.join(i['quote'] for i in items if i['status']=='Confirmed' and i['slot']=='scope' and i.get('kind')!='exclusion')
+    project_context = positive_scope or source
+    nonsoftware = bool(re.search(r'\b(logo|business card|product descriptions?|copywriting|brochure|poster|illustration|photograph|photography|video|CSV|spreadsheet)\b',project_context,re.I)) and not re.search(r'\b(website|site|app|application|software|dashboard|platform)\b',project_context,re.I)
     writing = nonsoftware and bool(re.search(r'\b(write|writing|descriptions?|copywriting)\b',source,re.I))
+    maintenance = bool(re.search(r'\bexisting\b',project_context,re.I) and re.search(r'\b(fix|update)\b',project_context,re.I))
     if nonsoftware: relevant.remove('features')
-    if re.search(r'\b(website|web site|site|landing page)\b', source, re.I): relevant.append('hosting')
-    if re.search(r'\b(payment|payments|checkout|refund|upi|cards)\b', source, re.I): relevant.append('payments')
+    if not nonsoftware and re.search(r'\b(website|web site|site|landing page)\b', source, re.I): relevant.append('hosting')
+    if not nonsoftware and re.search(r'\b(payment|payments|checkout|refund|upi|cards)\b', source, re.I): relevant.append('payments')
     if re.search(r'\b(booking|bookings|reservation|reservations)\b', source, re.I): relevant.append('booking')
     for domain, pattern in [('payments',r'\b(payment|payments|checkout|cards?)\b'),('booking',r'\b(booking|bookings|reservation|reservations)\b')]:
         excluded = any(i['status']=='Confirmed' and i.get('kind')=='exclusion' and re.search(pattern,i['quote'],re.I) for i in items)
@@ -199,14 +206,29 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
             relevant.remove(domain)
     for decision, slot, title, pattern, question in DECISIONS:
         if slot not in relevant: continue
+        if maintenance and slot=='hosting': continue
+        if maintenance and decision=='scope_details' and any(i['status']=='Confirmed' and re.search(r'\b(?:pages?|screens?)\b',i['quote'] or '',re.I) for i in items): continue
+        if maintenance and decision in ['text_owner','images_owner','content_due'] and not re.search(r'\b(copy|text|images?|photos?|photographs?)\b',source,re.I): continue
+        if decision=='behaviour' and any(i.get('kind')=='exclusion' and i['status']=='Confirmed' and re.search(r'\bnew features\b',i['quote'],re.I) for i in items): continue
         if nonsoftware and decision=='scope_details' and any(i['slot']=='scope' and i['status']=='Confirmed' for i in items): continue
         if writing and decision in ['text_owner','images_owner']: continue
+        if nonsoftware and decision in ['text_owner','images_owner','content_due']: continue
+        # Supplied design files already settle visual assets for a prototype.
+        if decision=='images_owner' and any(i['status']=='Confirmed' and re.search(r'\b(?:supplied|provide\w*)\s+(?:Figma|designs?|brand guide)\b',i['quote'] or '',re.I) for i in items): continue
         group = [i for i in items if i['slot']==slot and i.get('kind')!='exclusion']
         # Broad ambiguity is already visible; specific missing subdecisions can
         # still coexist with known facts within the same category.
         if any(re.search(pattern,i['quote'] or '',re.I) for i in group): continue
         if slot=='features' and any(i['slot']=='booking' and i['status']=='Confirmed' for i in items): continue
+        if decision=='behaviour' and any(i['slot']=='features' and i['status']=='Confirmed' and re.search(r'\bkeyboard navigation\b',i['quote'],re.I) for i in items): continue
         items.append({'id':uid('missing',decision),'text':title,'quote':None,'status':'Missing','kind':'decision','slot':slot,'reason':'This decision is not stated in the verified evidence. Review whether it applies.','question':question,'start':None,'end':None})
+    if nonsoftware and not writing:
+        content = [i for i in items if i['slot']=='content' and i.get('quote')]
+        for decision,title,question,pattern in [
+            ('source_materials','Source materials','Who supplies the source files or materials?',r'\b(suppl\w*|provid\w*)\b'),
+            ('materials_due','Source materials delivery date','By what date will the source files or materials be available?',r'\b(by|before|on)\s+\d|\b\d{4}-\d{2}-\d{2}\b')]:
+            if any(re.search(pattern,i['quote'],re.I) for i in content): continue
+            items.append({'id':uid('missing',decision),'text':title,'quote':None,'status':'Missing','kind':'decision','slot':'content','reason':'Source materials need agreement for this project.','question':question,'start':None,'end':None})
     questions = questions_for(items)
     # Browsers index strings in UTF-16 units, Python in Unicode code points.
     # Convert only at the API boundary so emoji never shift highlighted evidence.

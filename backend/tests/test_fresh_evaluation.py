@@ -6,7 +6,7 @@ from backend.engine import Extraction, Proposal, validate
 from backend.evaluate_labels import assess
 
 ROOT=Path(__file__).resolve().parents[2]
-ROWS=json.loads((ROOT/'docs/fresh-evaluation-baseline.json').read_text(encoding='utf-8'))
+ROWS=[row for name in ['fresh-evaluation-baseline.json','fresh-evaluation-live.json'] for row in json.loads((ROOT/'docs'/name).read_text(encoding='utf-8'))]
 
 @pytest.mark.parametrize('row',ROWS,ids=lambda row:row['id'])
 def test_fresh_recorded_expectations(row):
@@ -37,3 +37,27 @@ def test_exclusions_do_not_enter_the_positive_deliverables_section():
     assert all(i['kind']=='exclusion' for i in result['items'] if i['status']=='Confirmed')
     assert '## Explicitly excluded' in result['brief']
     assert '## Pages and deliverables\n-' not in result['brief']
+
+def test_adjacent_and_fragment_forms_one_readable_brief_bullet():
+    source='Deliver two edited JPG photographs per mug and all original RAW files.'
+    extraction=Extraction(items=[Proposal(text=q,quote=q,slot='scope',status='Confirmed',reason='Explicit.') for q in ['Deliver two edited JPG photographs per mug','and all original RAW files.']])
+    result=validate(source,extraction,'Gemini')
+    assert '- '+source in result['brief']
+    assert '\n- and ' not in result['brief']
+    assert len([i for i in result['items'] if i['status']=='Confirmed'])==2
+
+def test_transliterated_hindi_exclusion_stays_out_of_positive_scope():
+    source='Online ordering abhi nahi chahiye.'
+    extraction=Extraction(items=[Proposal(text=source,quote=source,slot='features',status='Confirmed',reason='Explicit exclusion.')])
+    result=validate(source,extraction,'Gemini')
+    assert result['items'][0]['kind']=='exclusion'
+    assert '## Explicitly excluded\n- '+source in result['brief']
+    assert '## Feature behaviour' not in result['brief']
+    short=Extraction(items=[Proposal(text='Online ordering',quote='Online ordering',slot='features',status='Confirmed',reason='Short quote.')])
+    assert validate(source,short,'Gemini')['items'][0]['status']=='Unclear'
+
+def test_static_scope_does_not_invent_a_feature_behaviour_question():
+    source='Build a three-page portfolio website.'
+    extraction=Extraction(items=[Proposal(text=source,quote=source,slot='scope',status='Confirmed',reason='Explicit.')])
+    result=validate(source,extraction,'Gemini')
+    assert not any(q['slot']=='features' for q in result['all_questions'])

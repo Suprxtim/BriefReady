@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 Slot = Literal['scope', 'features', 'deadline', 'content', 'budget', 'acceptance', 'hosting', 'payments', 'booking']
 SLOTS = {
-    'scope': ('Pages and deliverables', 'Which pages or concrete deliverables are included?'),
+    'scope': ('Scope and deliverables', 'Which pages or concrete deliverables are included?'),
     'features': ('Feature behaviour', 'What should each requested feature let someone do?'),
     'deadline': ('Delivery date', 'What exact date is needed, and is it a hard deadline?'),
     'content': ('Content responsibility', 'Who supplies the text, images and other content, and when?'),
@@ -18,14 +18,14 @@ SLOTS = {
 }
 VAGUE = re.compile(r'\b(modern|simple|quickly|asap|user[- ]friendly|beautiful|soon|fast|professional|intuitive)\b', re.I)
 HEDGED = re.compile(r'\b(maybe|might|perhaps|possibly|if|unless|could|consider|optional|ideally)\b', re.I)
-NEGATION = re.compile(r"\b(no|not|never|without|exclude|excluding|don.t)\b", re.I)
-EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|fewer|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use|change)|never\s+guess|without|exclude|excluded|excluding)\b", re.I)
+NEGATION = re.compile(r"\b(no|not|never|without|exclude|excluding|don.t|nahi|nahin)\b", re.I)
+EXCLUSION = re.compile(r"\b(no\b(?!\s+(?:later|more|less|fewer|earlier)\b)|(?:do\s+not|don.t|must\s+not|will\s+not)\s+(?:include|add|build|support|use|change)|never\s+guess|without|exclude|excluded|excluding|(?:nahi|nahin)\s+chahiye)\b", re.I)
 RELATIVE_DATE = re.compile(r'\b(asap|soon|quickly|next\s+\w+|tomorrow|today|in\s+(?:\w+|\d+)\s+(?:days?|weeks?|months?))\b', re.I)
 
 # Individual decisions, rather than treating an entire category as settled.
 DECISIONS = [
     ('scope_details','scope','Pages and deliverables',r'\b(pages?|screens?|one-page|deliverables?)\b','Which pages or concrete deliverables are included?'),
-    ('behaviour','features','Feature behaviour',r'\b(form|email|submit|search|filter|upload|download|approve|request|reservation|signup|sign.up)\b','What should each requested feature let someone do?'),
+    ('behaviour','features','Feature behaviour',r'\b(form|email|submit|search|filter|upload|download|approve|request|reservation|signup|sign.up|login)\b','What should each requested feature let someone do?'),
     ('launch','deadline','Delivery date',r'.','What exact calendar date is needed for delivery?'),
     ('text_owner','content','Text responsibility',r'\b(text|copy|all content)\b','Who will supply the written content?'),
     ('images_owner','content','Image responsibility',r'\b(images?|photos?|photographs?|all content|all assets)\b','Who will supply images and other visual assets?'),
@@ -49,6 +49,20 @@ def sentence_context(source: str, start: int, end: int) -> str:
     right = min((m.start()+1 for m in boundaries if m.start() >= end-1), default=len(source))
     return source[left:right].strip()
 
+def brief_quotes(items: list[dict]) -> list[str]:
+    """Join adjacent 'and' fragments while retaining their exact quoted words."""
+    quotes=[]
+    previous=None
+    for item in items:
+        if item['status']!='Confirmed': continue
+        quote=item['quote']
+        if previous is not None and re.match(r'^and\s+',quote,re.I) and 0 <= item['start']-previous['end'] <= 2:
+            quotes[-1] += ' '+quote
+        elif quote not in quotes:
+            quotes.append(quote)
+        previous=item
+    return quotes
+
 def assemble_brief(items: list[dict]) -> str:
     lines = ['# Project brief', '', 'Draft — review with your client before committing.']
     for slot, (label, _) in SLOTS.items():
@@ -56,7 +70,7 @@ def assemble_brief(items: list[dict]) -> str:
                  and not (i.get('kind')=='constraint' and slot in ['scope','features'] and i['status']=='Confirmed')]
         if not group: continue
         lines.extend(['', f'## {label}'])
-        confirmed = list(dict.fromkeys(i['quote'] for i in group if i['status']=='Confirmed'))
+        confirmed = brief_quotes(group)
         lines.extend(f'- {quote}' for quote in confirmed)
         pending = list(dict.fromkeys(
             i['text'] if i['status']=='Missing' else f'Clarify “{i["quote"]}”'
@@ -206,6 +220,7 @@ def validate(source: str, extraction: Extraction, provider: str) -> dict:
             relevant.remove(domain)
     for decision, slot, title, pattern, question in DECISIONS:
         if slot not in relevant: continue
+        if decision=='behaviour' and not any(i['slot']=='features' and i['status']=='Confirmed' and i.get('kind')!='exclusion' for i in items): continue
         if maintenance and slot=='hosting': continue
         if maintenance and decision=='scope_details' and any(i['status']=='Confirmed' and re.search(r'\b(?:pages?|screens?)\b',i['quote'] or '',re.I) for i in items): continue
         if maintenance and decision in ['text_owner','images_owner','content_due'] and not re.search(r'\b(copy|text|images?|photos?|photographs?)\b',source,re.I): continue

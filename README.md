@@ -4,7 +4,7 @@ Clarity before commitment. An evidence-backed project brief workspace by ASTRA.
 
 ## Run locally on Windows
 
-Requires Node.js 22+ and Python 3.11+.
+Requires Node.js 22+; Python 3.13 is the verified production runtime.
 
 ```powershell
 python -m pip install -r backend/requirements.txt
@@ -52,6 +52,7 @@ The frontend uses Tailwind CSS 4 and locally owned shadcn/ui components in `fron
 ## Verification
 
 ```powershell
+python -m pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests -q
 cd frontend
 npm test
@@ -62,11 +63,11 @@ Backend tests exercise provenance, negation, conditional language, input/body li
 
 ## Privacy and limitations
 
-The application does not store request bodies server-side or use analytics. Gemini mode transmits the request to Google; its service terms and retention policies apply. Avoid confidential material in testing. Uvicorn access logging is disabled in provided run commands. Browser saving uses unencrypted localStorage on this browser profile; it is unsuitable for sensitive content. Downloaded files are user-managed. Google Fonts is an external font request, with system fonts as fallback.
+The application does not store request bodies server-side or use analytics. A local operational SQLite ledger stores usage counters, token totals and daily pseudonymous client identifiers, never request text or the AI key. Gemini mode transmits the request to Google; its service terms and retention policies apply. Avoid confidential material in testing. Uvicorn access logging is disabled in provided run commands. Browser saving uses unencrypted localStorage on this browser profile; it is unsuitable for sensitive content. Downloaded files are user-managed. Google Fonts is an external font request, with system fonts as fallback.
 
 Exact quotes demonstrate provenance, not semantic correctness. Context rules are deliberately conservative within a sentence and can still over-label ambiguous clauses. Clear exclusions are retained as confirmed exclusions and kept out of the deliverables checklist. Individual decision templates preserve unanswered details within partially known categories. Contradiction detection relies on model interpretation; sophisticated contradictions can be missed. Model errors, provider availability and quota limits remain possible. Source text is not truncated or normalised before verification, preserving offsets. The local reviewer is a limited development aid, not an AI replacement.
 
-This build is local only. Before public deployment add persistent cost/rate controls, verify model access and quotas, and run the deployment smoke checklist. The concurrency cap is per-process and is not public abuse protection. `Dockerfile` packages frontend and API for later deployment; it has not yet been built or deployed.
+This build is local only. Persistent request/provider-call limits, an estimated-spend cutoff, output-token caps and production startup checks are implemented. See `docs/DEPLOYMENT_PREP.md` for defaults, privacy, proxy/persistent-volume requirements and observed checks. The spend estimate is not a guaranteed provider billing cap. Docker image verification, host configuration and the final public smoke test remain; nothing has been deployed.
 
 ## AI assistance disclosure
 
@@ -88,4 +89,4 @@ The workflow pass includes versioned/validated saved drafts, dirty-state protect
 
 ## Fresh Round 2 quality evaluation
 
-Twelve new synthetic requests were evaluated with real AI calls before and after fixes. Selected checks improved from 62/71 to 71/71; three final live spot checks and a local HTTP analysis call also passed. Fixes cover non-software applicability, fee instalments, explicit failure behaviour, mixed-language exclusions, readable brief fragments and shorter individual questions. The current suites pass 69 backend and 14 frontend tests. See `docs/FRESH_EVALUATION.md` for recordings, replay distinctions and remaining limitations; these checks are not a general accuracy score or independent user research.
+Twelve new synthetic requests were evaluated with real AI calls before and after fixes. Selected checks improved from 62/71 to 71/71; three final live spot checks and a local HTTP analysis call also passed. Fixes cover non-software applicability, fee instalments, explicit failure behaviour, mixed-language exclusions, readable brief fragments and shorter individual questions. That milestone passed 69 backend and 14 frontend tests; deployment preparation expanded the backend suite to 92. See `docs/FRESH_EVALUATION.md` for recordings, replay distinctions and remaining limitations; these checks are not a general accuracy score or independent user research.

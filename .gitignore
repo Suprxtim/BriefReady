@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 tmp/
 *.tsbuildinfo
+var/
+.env.*
+!.env.example
+!.env.production.example

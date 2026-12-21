@@ -14,6 +14,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Open http://127.0.0.1:8000. The server serves the compiled frontend and API on one origin.
+The homepage introduces BriefReady; `/workspace` opens the review product directly. The example CTA prefills a synthetic request without calling Gemini.
 After frontend changes, run `npm run build` inside `frontend`, then restart the server.
 `start.ps1` builds automatically only when no frontend build exists.
 
@@ -38,18 +39,22 @@ With no key, the app explicitly enters **Local review** mode: sentence extractio
 - Manual edits survive review changes; generated content stays in sync when untouched. Lower-priority questions are accessible.
 - Opt-in browser save, restore and delete. No account, database or automatic saving.
 - Responsive layout, text status labels, focus states and reduced-motion support.
+- Separate cream-and-green landing page and workspace, mobile navigation, FAQ accordion and in-app confirmation dialogs using shadcn/ui.
 
 ## Architecture
 
 React + TypeScript → same-origin FastAPI → Gemini REST structured output → Pydantic → exact quote / sentence guards → individual decision templates → deterministic brief assembly on the server; user edits stay in the browser.
 
-`backend/engine.py` is the validation and slot layer. `backend/main.py` handles HTTP and provider failures. `frontend/src/main.tsx` is the review workspace. No fuzzy quote matching is used: exact source matches are required.
+`backend/engine.py` is the validation and slot layer. `backend/main.py` handles HTTP and provider failures. `frontend/src/main.tsx` defines React Router routes; `LandingPage.tsx` introduces the product and `Workspace.tsx` holds the review workflow. FastAPI serves both page routes, including direct workspace reloads, without masking unknown API endpoints. No fuzzy quote matching is used: exact source matches are required.
+
+The frontend uses Tailwind CSS 4 and locally owned shadcn/ui components in `frontend/src/components/ui`. Shared cream/green tokens live in `theme.css`; page styling lives in `landing.css` and `workspace.css`. Leaving an unsaved workspace through an app link opens a confirmation dialog. Closing or reloading the browser still uses the browser's standard unsaved-work safeguard.
 
 ## Verification
 
 ```powershell
 python -m pytest backend/tests -q
 cd frontend
+npm test
 npm run build
 ```
 
@@ -65,7 +70,7 @@ This build is local only. Before public deployment add persistent cost/rate cont
 
 ## AI assistance disclosure
 
-OpenAI Codex assisted with planning, source code, UI styling, tests and documentation. Gemini is the planned runtime extraction provider. React, Vite, FastAPI, Pydantic, httpx and Lucide are external dependencies. No pre-existing product template was used. Participant contribution statements must distinguish assisted implementation from personal review, testing and decisions. Do not claim research, test metrics or deployment that has not happened.
+OpenAI Codex assisted with planning, source code, UI styling, tests and documentation. Gemini is the runtime extraction provider. React, React Router, Vite, Tailwind CSS, Radix UI, shadcn/ui, FastAPI, Pydantic, httpx and Lucide are external dependencies or component sources. Figma Community landing pages informed the layout direction; no template assets or layouts were imported. Participant contribution statements must distinguish assisted implementation from personal review, testing and decisions. Do not claim research, test metrics or deployment that has not happened.
 
 ## Label evaluation and review tests
 

@@ -100,7 +100,7 @@ def local_extract(source: str) -> Extraction:
             if re.search(pattern, lower):
                 slot = key
                 break
-        items.append(Proposal(text=quote[:500], quote=quote[:1000], status='Unclear', slot=slot, reason='Local review mode: human interpretation required. Gemini is not configured.'))
+        items.append(Proposal(text=quote[:500], quote=quote[:1000], status='Unclear', slot=slot, reason='Local review mode: human interpretation required. AI analysis is not configured.'))
     return Extraction(items=items)
 
 def questions_for(items: list[dict]) -> list[dict]:

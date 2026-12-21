@@ -25,6 +25,7 @@ class RedisRestHarness:
         self.commands.append(command)
         try:
             result=self.redis.execute_command(*command)
+            if command[0]=='PING' and result is True: result='PONG'
             return httpx.Response(200,json={'result':result})
         except Exception as exc:
             return httpx.Response(400,json={'error':str(exc)})
@@ -59,6 +60,16 @@ def test_shared_concurrent_instances_cannot_exceed_spend_reservations():
     assert sum(ticket is not None for ticket in tickets)==2
     day=next(ticket.day for ticket in tickets if ticket)
     assert int(rest.redis.hget(day,'cost'))==charge*2
+
+
+def test_concurrent_request_limits_are_shared():
+    rest=RedisRestHarness()
+    policy=replace(Policy.environment(),analyze_minute=3)
+    def request(index):
+        try: rest.ledger(policy).request('shared-client','analyze'); return True
+        except HTTPException as exc: assert exc.status_code==429; return False
+    with ThreadPoolExecutor(max_workers=12) as pool: results=list(pool.map(request,range(12)))
+    assert sum(results)==3
 
 
 def test_client_minute_requests_are_shared_across_instances_and_expire():

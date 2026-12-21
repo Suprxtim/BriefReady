@@ -20,7 +20,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix='production-smoke-',dir=ROOT/'tmp') as directory:
         env=os.environ.copy()
         env.update({k:v for k,v in dotenv_values(ROOT/'.env.production.example').items() if v is not None})
-        env.update(GEMINI_API_KEY='fake-local-smoke-key-never-sent',AI_ENABLED='false',
+        env.pop('VERCEL',None)
+        env.update(GEMINI_API_KEY='fake-local-smoke-key-never-sent',AI_ENABLED='false',USAGE_BACKEND='sqlite',
                    USAGE_DB_PATH=str(Path(directory)/'usage.sqlite3'))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]

@@ -37,7 +37,19 @@ def test_body_size_limit():
 def test_missing_configuration_can_fail_closed(monkeypatch):
     monkeypatch.delenv('GEMINI_API_KEY',raising=False)
     monkeypatch.setenv('ALLOW_LOCAL_MODE','false')
-    assert client.post('/api/analyze',json={'source':'Build a website.'}).status_code == 503
+    response=client.post('/api/analyze',json={'source':'Build a website.'})
+    assert response.status_code == 503
+    assert response.headers['x-review-retryable']=='false'
+
+def test_paused_service_does_not_offer_immediate_retry_or_call_provider(monkeypatch):
+    monkeypatch.setenv('GEMINI_API_KEY','test-not-a-real-key')
+    monkeypatch.setenv('AI_ENABLED','false')
+    async def forbidden(*args,**kwargs): raise AssertionError('AI must remain paused')
+    monkeypatch.setattr(httpx.AsyncClient,'post',forbidden)
+    response=client.post('/api/analyze',json={'source':'Build a website.'})
+    assert response.status_code==503
+    assert response.headers['x-review-error']=='ai_paused'
+    assert response.headers['x-review-retryable']=='false'
 
 def test_gemini_path_uses_same_validator(monkeypatch):
     monkeypatch.setenv('GEMINI_API_KEY','test-not-a-real-key')

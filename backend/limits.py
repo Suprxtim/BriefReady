@@ -169,7 +169,8 @@ def enforce_request(address, route):
 
 def reserve_attempt(address, payload):
     if os.getenv('AI_ENABLED','true').lower()!='true':
-        raise HTTPException(503,'AI review is temporarily paused. Please try again later.')
+        raise HTTPException(503,'AI review is temporarily paused. Please try again later.',
+                            headers={'X-Review-Error':'ai_paused','X-Review-Retryable':'false'})
     try: return get_ledger().reserve(address,payload)
     except (OSError,sqlite3.Error): raise unavailable() from None
 

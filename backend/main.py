@@ -207,7 +207,7 @@ async def analyze(request: AnalyzeRequest, http: Request):
         elif os.getenv('ALLOW_LOCAL_MODE', 'true').lower() == 'true':
             extraction, provider = local_extract(request.source), 'Local review'
         else:
-            raise HTTPException(503, 'AI analysis is not configured on the server.')
+            raise ai_failure('ai_configuration', 0)
         return validate(request.source, extraction, provider)
 
 class ComposeRequest(AnalyzeRequest):

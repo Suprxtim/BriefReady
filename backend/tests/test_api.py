@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 import httpx
+import pytest
 from backend.main import app
 from backend.engine import Extraction
 
@@ -70,3 +71,55 @@ def test_quota_failure_does_not_silently_use_local_mode(monkeypatch):
     monkeypatch.setattr(httpx.AsyncClient,'post',fake_post)
     response=client.post('/api/analyze',json={'source':'Build a website.'})
     assert response.status_code==503 and 'quota' in response.json()['detail'].lower()
+
+@pytest.mark.parametrize('failure,code,retryable,attempts',[
+    (503,'ai_unavailable',True,2),
+    (429,'ai_quota',True,1),
+    (403,'ai_configuration',False,1),
+    ('timeout','ai_timeout',True,2),
+    ('network','ai_connection',True,2),
+    ('invalid','ai_invalid_response',True,2),
+    ('empty','ai_invalid_response',True,2),
+    ('blocked','ai_blocked',False,1),
+    ('truncated','ai_output_limit',False,1),
+])
+def test_provider_failures_offer_specific_safe_recovery(monkeypatch,caplog,failure,code,retryable,attempts):
+    monkeypatch.setenv('GEMINI_API_KEY','private-test-key')
+    calls=[]
+    async def fake_post(self,url,**kwargs):
+        calls.append(kwargs)
+        request=httpx.Request('POST',url)
+        if failure=='timeout': raise httpx.ReadTimeout('private exception',request=request)
+        if failure=='network': raise httpx.ConnectError('private exception',request=request)
+        if isinstance(failure,int): return httpx.Response(failure,text='private provider body',request=request)
+        data={
+            'invalid':{'candidates':[{'content':{'parts':[{'text':'not json'}]}}]},
+            'empty':{'candidates':[]},
+            'blocked':{'promptFeedback':{'blockReason':'SAFETY'}},
+            'truncated':{'candidates':[{'finishReason':'MAX_TOKENS'}]},
+        }[failure]
+        return httpx.Response(200,json=data,request=request)
+    monkeypatch.setattr(httpx.AsyncClient,'post',fake_post)
+    response=client.post('/api/analyze',json={'source':'Private client project request.'})
+    assert response.status_code==503
+    assert response.headers['x-review-error']==code
+    assert response.headers['x-review-retryable']==str(retryable).lower()
+    assert ('retry-after' in response.headers)==retryable
+    assert len(calls)==attempts
+    assert code in caplog.text
+    for secret in ['private-test-key','Private client project','private exception','private provider body']:
+        assert secret not in response.text+caplog.text
+
+def test_transient_provider_failure_recovers_without_extra_user_request(monkeypatch):
+    monkeypatch.setenv('GEMINI_API_KEY','test-not-a-real-key')
+    calls=[]
+    async def fake_post(self,url,**kwargs):
+        calls.append(kwargs)
+        return httpx.Response(503 if len(calls)==1 else 200,
+            json={} if len(calls)==1 else {'candidates':[{'finishReason':'STOP','content':{'parts':[{'text':'{"items":[]}'}]}}]},
+            request=httpx.Request('POST',url))
+    monkeypatch.setattr(httpx.AsyncClient,'post',fake_post)
+    response=client.post('/api/analyze',json={'source':'Build a website.'})
+    assert response.status_code==200
+    assert response.json()['provider']=='Gemini'
+    assert len(calls)==2

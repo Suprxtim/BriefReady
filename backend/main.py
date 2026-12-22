@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import re
 from contextlib import asynccontextmanager
@@ -122,10 +123,30 @@ For supplied Figma designs, brand guides, footage or CSVs, preserve the source-m
 responsibility and its date as content evidence. Do not replace it with invented assets.
 Questions should ask one unresolved decision each, not repeat confirmed facts.'''
 
+AI_ERRORS = {
+    'ai_unavailable': ('AI review is temporarily unavailable. Please try again shortly.', 10),
+    'ai_quota': ('AI quota reached. Please wait a minute before trying again.', 60),
+    'ai_configuration': ('AI review has a service configuration issue. Please try again later.', None),
+    'ai_timeout': ('AI review took too long to respond. Please try again shortly.', 5),
+    'ai_connection': ('BriefReady could not connect to AI. Please try again shortly.', 5),
+    'ai_invalid_response': ('AI returned a review that could not be validated. Please try again.', 5),
+    'ai_blocked': ('AI could not review this request. Revise the wording or remove sensitive details before trying again.', None),
+    'ai_output_limit': ('The AI response was cut short. Shorten the request or split it into smaller projects before trying again.', None),
+}
+
+def ai_failure(code: str, attempt: int, status: int | None = None) -> HTTPException:
+    # Only allowlisted categories/numbers: never log client text, provider bodies,
+    # exception messages, headers or keys. These logs distinguish future incidents.
+    logging.getLogger(__name__).warning('ai_review_failure code=%s attempt=%s status=%s', code, attempt, status)
+    message, wait = AI_ERRORS[code]
+    headers = {'X-Review-Error': code, 'X-Review-Retryable': str(wait is not None).lower()}
+    if wait is not None: headers['Retry-After'] = str(wait)
+    return HTTPException(503, message, headers=headers)
+
 async def gemini(source: str) -> Extraction:
     key = os.environ['GEMINI_API_KEY']
     model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
-    if not re.fullmatch(r'[a-zA-Z0-9._-]+', model): raise HTTPException(503, 'Invalid server model configuration.')
+    if not re.fullmatch(r'[a-zA-Z0-9._-]+', model): raise ai_failure('ai_configuration', 0)
     # Keep length caps in Pydantic; large bounded strings/arrays cause provider
     # grammar state explosion. The wire schema only constrains structure/types.
     def wire_schema(value):
@@ -143,21 +164,39 @@ async def gemini(source: str) -> Extraction:
                     response = await client.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent', headers={'x-goog-api-key': key}, json=payload)
                 response.raise_for_status()
                 data = response.json()
-                usage=data.get('usageMetadata')
-                raw = ''.join(p.get('text', '') for p in data['candidates'][0]['content']['parts'] if not p.get('thought'))
+                if not isinstance(data, dict): raise ValueError('Invalid response structure')
+                usage=data.get('usageMetadata') if isinstance(data.get('usageMetadata'), dict) else None
+                if data.get('promptFeedback', {}).get('blockReason'):
+                    raise ai_failure('ai_blocked', attempt+1)
+                candidate=data['candidates'][0]
+                reason=candidate.get('finishReason')
+                if reason=='MAX_TOKENS': raise ai_failure('ai_output_limit', attempt+1)
+                if reason in {'SAFETY','RECITATION','BLOCKLIST','PROHIBITED_CONTENT','SPII','IMAGE_SAFETY'}:
+                    raise ai_failure('ai_blocked', attempt+1)
+                if reason not in {None, 'STOP'}: raise ValueError('Incomplete response')
+                raw = ''.join(p.get('text', '') for p in candidate['content']['parts'] if not p.get('thought'))
                 return Extraction.model_validate_json(raw)
             except httpx.HTTPStatusError as exc:
-                if exc.response.status_code == 429: raise HTTPException(503, 'AI quota reached. Please try again later.') from None
-                if exc.response.status_code < 500: raise HTTPException(503, 'AI configuration or request failed. Check the server model and key.') from None
-            except (httpx.RequestError, TimeoutError, ValidationError, ValueError, KeyError, IndexError):
-                pass
+                status=exc.response.status_code
+                code='ai_quota' if status==429 else 'ai_configuration' if status<500 else 'ai_unavailable'
+                error=ai_failure(code, attempt+1, status)
+                if status<500: raise error from None
+            except (httpx.TimeoutException, TimeoutError):
+                error=ai_failure('ai_timeout', attempt+1)
+            except httpx.RequestError:
+                error=ai_failure('ai_connection', attempt+1)
+            except (ValidationError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                error=ai_failure('ai_invalid_response', attempt+1)
             finally:
                 await asyncio.to_thread(finish_attempt,reservation,usage,'responded' if usage is not None else 'unverified')
-        raise HTTPException(503, 'AI review could not be verified after one retry. Your request has not been saved. Please retry.')
+            if attempt==1: raise error from None
+            # One bounded retry, with a short pause for transient provider failures.
+            # Both attempts still reserve/charge against the existing usage limits.
+            await asyncio.sleep(0.75)
 
 @app.post('/api/analyze')
 async def analyze(request: AnalyzeRequest, http: Request):
-    if gate.locked(): raise HTTPException(429, 'Reviewer is busy. Try again shortly.')
+    if gate.locked(): raise HTTPException(429, 'Reviewer is busy. Try again shortly.', headers={'Retry-After':'5'})
     async with gate:
         if os.getenv('GEMINI_API_KEY'):
             token=client_address.set(client_ip(http))

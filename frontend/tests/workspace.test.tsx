@@ -1,0 +1,97 @@
+import React from 'react';
+import {test,afterEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
+import {createMemoryRouter,RouterProvider} from 'react-router-dom';
+import Workspace from '../src/Workspace';
+
+afterEach(()=>{cleanup();localStorage.clear()});
+const source='Build a contact form.';
+const item={id:'form',text:'Contact form',quote:'contact form',slot:'features',status:'Confirmed',reason:'Explicit request',start:8,end:20,kind:'requirement'};
+const review={source,items:[item],rejected:[],questions:[{id:'when',text:'When is delivery?',slot:'deadline'}],provider:'Gemini',notice:'Review required',brief:'# Generated brief',extraction:{items:[item]}};
+function mount(respond:(path:string,body:any)=>Response|Promise<Response>){
+ globalThis.fetch=async(path,options)=>String(path)==='/api/health'?Response.json({provider:'Gemini'}):respond(String(path),JSON.parse(String(options?.body)));
+ render(<RouterProvider router={createMemoryRouter([{path:'/workspace',element:<Workspace/>}],{initialEntries:['/workspace']})}/>);
+}
+async function firstReview(){
+ fireEvent.change(screen.getByLabelText(/CLIENT REQUEST/),{target:{value:source}});
+ fireEvent.click(screen.getByRole('button',{name:'Review request'}));
+ await screen.findByRole('heading',{name:'Your request, made clearer'});
+}
+async function editDraft(){
+ fireEvent.click(screen.getByRole('tab',{name:'Brief & checklist'}));
+ fireEvent.click(screen.getByRole('button',{name:'Edit brief'}));
+ fireEvent.change(screen.getByLabelText('Editable project brief'),{target:{value:'My carefully edited brief'}});
+ fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ fireEvent.change(screen.getByRole('textbox',{name:/questions/i}),{target:{value:'My client question'}});
+}
+async function assertEdits(checked=true){
+ fireEvent.click(screen.getByRole('tab',{name:'Brief & checklist'}));
+ fireEvent.click(screen.getByRole('button',{name:'Edit brief'}));
+ assert.equal((screen.getByLabelText('Editable project brief') as HTMLTextAreaElement).value,'My carefully edited brief');
+ if(checked)assert.equal((screen.getByRole('checkbox') as HTMLInputElement).checked,true);
+ else assert.equal(screen.queryByRole('checkbox'),null);
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ assert.equal((screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value,'My client question');
+}
+test('AI retry preserves edits through failure and cancellation, then replaces only after confirmation',async()=>{
+ let analyses=0;
+ mount(()=>++analyses===2?Response.json({detail:'AI is temporarily unavailable.'},{status:503,headers:{'Retry-After':'1'}}):Response.json(review));
+ await firstReview();await editDraft();
+ fireEvent.click(screen.getByRole('button',{name:'Review request'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Start new review'}));
+ const alert=await screen.findByRole('alert');
+ await waitFor(()=>assert.ok(document.activeElement===alert,'Failure panel should receive focus'));
+ assert.equal((within(alert).getByRole('button',{name:/Retry/}) as HTMLButtonElement).disabled,true);
+ await assertEdits();
+ await waitFor(()=>assert.equal((within(alert).getByRole('button',{name:'Retry review'}) as HTMLButtonElement).disabled,false),{timeout:2500});
+ fireEvent.click(within(alert).getByRole('button',{name:'Retry review'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Cancel'}));
+ assert.equal(analyses,2);await assertEdits();
+ fireEvent.click(within(alert).getByRole('button',{name:'Retry review'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Start new review'}));
+ await waitFor(()=>assert.ok(screen.queryByRole('alert')===null,'Error should clear after recovery'));
+ assert.equal(analyses,3);
+ fireEvent.click(screen.getByRole('tab',{name:'Brief & checklist'}));
+ fireEvent.click(screen.getByRole('button',{name:'Edit brief'}));
+ assert.equal((screen.getByLabelText('Editable project brief') as HTMLTextAreaElement).value,'# Generated brief');
+});
+test('editing request text after failure does not silently replay the old request',async()=>{
+ const requests:string[]=[];
+ mount((_path,body)=>{requests.push(body.source);return requests.length===1?Response.json({detail:'Temporary outage'},{status:503}):Response.json({...review,source:body.source})});
+ fireEvent.change(screen.getByLabelText(/CLIENT REQUEST/),{target:{value:source}});
+ fireEvent.click(screen.getByRole('button',{name:'Review request'}));
+ const alert=await screen.findByRole('alert');
+ assert.ok(within(alert).getByRole('button',{name:'Retry review'}));
+ fireEvent.change(screen.getByLabelText(/CLIENT REQUEST/),{target:{value:source+' New scope.'}});
+ assert.equal(within(alert).queryByRole('button',{name:'Retry review'}),null);
+ fireEvent.click(screen.getByRole('button',{name:'Review request'}));
+ await screen.findByRole('heading',{name:'Your request, made clearer'});
+ assert.deepEqual(requests,[source,source+' New scope.']);
+});
+test('retrying a review decision preserves manual edits and never calls AI again',async()=>{
+ let analyses=0,composes=0;
+ mount((path,body)=>{
+  if(path==='/api/analyze'){analyses++;return Response.json(review)}
+  composes++;
+  assert.deepEqual(body.actions,[{id:'form',action:'uncertain'}]);
+  return composes===1?Response.json({detail:'Could not update review.'},{status:503}):Response.json({...review,brief:'Updated brief',items:[{...item,status:'Unclear',review_action:'uncertain',original_status:'Confirmed'}]});
+ });
+ await firstReview();await editDraft();
+ fireEvent.click(screen.getByRole('tab',{name:/^Review/}));
+ fireEvent.click(screen.getByRole('button',{name:'Needs clarification'}));
+ const alert=await screen.findByRole('alert');await assertEdits();
+ fireEvent.click(within(alert).getByRole('button',{name:'Retry decision update'}));
+ await waitFor(()=>assert.ok(screen.queryByRole('alert')===null,'Error should clear after recovery'));
+ await assertEdits(false);
+ assert.equal(analyses,1);assert.equal(composes,2);
+});
+test('non-retryable AI errors ask for action instead of offering repeated identical calls',async()=>{
+ mount(()=>Response.json({detail:'Revise the request wording.'},{status:503,headers:{'X-Review-Retryable':'false'}}));
+ fireEvent.change(screen.getByLabelText(/CLIENT REQUEST/),{target:{value:source}});
+ fireEvent.click(screen.getByRole('button',{name:'Review request'}));
+ const alert=await screen.findByRole('alert');
+ assert.equal(within(alert).queryByRole('button',{name:/Retry/}),null);
+ assert.equal((screen.getByLabelText(/CLIENT REQUEST/) as HTMLTextAreaElement).value,source);
+});

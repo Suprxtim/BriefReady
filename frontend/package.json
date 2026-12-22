@@ -7,7 +7,9 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "npm run test:unit && npm run test:workspace",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:workspace": "node --import tsx --import ./tests/dom-setup.mjs --test --test-isolation=none tests/workspace.test.tsx"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -21,11 +23,14 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "~5.7.2",
     "vite": "^6.1.0"
   }

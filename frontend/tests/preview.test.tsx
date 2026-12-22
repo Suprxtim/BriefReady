@@ -1,0 +1,25 @@
+import React from 'react';
+import {test,afterEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import {InteractivePreview} from '../src/InteractivePreview';
+afterEach(cleanup);
+test('sample quotes highlight exact source wording and examples update every output without HTTP calls',()=>{
+ globalThis.fetch=()=>{throw new Error('Preview must not call the API')};
+ const {container}=render(<MemoryRouter><InteractivePreview/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'“modern”'}));
+ assert.equal(container.querySelector('mark')?.textContent,'modern');
+ fireEvent.click(screen.getByRole('button',{name:'A clearer request'}));
+ assert.ok(!container.querySelector('mark'));
+ assert.ok(screen.getByRole('heading',{name:'Online payments excluded'}));
+ const brief=screen.getByRole('tab',{name:'03 · Brief'});
+ fireEvent.mouseDown(brief,{button:0,ctrlKey:false});
+ assert.ok(within(screen.getByRole('tabpanel')).getByText('Online payments are excluded.'));
+ const questions=screen.getByRole('tab',{name:'Client questions'});
+ fireEvent.mouseDown(questions,{button:0,ctrlKey:false});
+ assert.ok(screen.getByText('What budget has been agreed for this scope?'));
+ fireEvent.click(screen.getByRole('button',{name:'A vague request'}));
+ assert.ok(screen.getByText('What exact date should the website launch?'));
+ assert.equal(screen.getByRole('link',{name:/Try this/}).getAttribute('href'),'/workspace?example=gym');
+});

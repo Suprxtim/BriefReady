@@ -1,0 +1,25 @@
+import React from 'react';
+import {test,afterEach} from 'node:test';
+import assert from 'node:assert/strict';
+import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
+import {ProductWalkthrough} from '../src/ProductWalkthrough';
+afterEach(cleanup);
+test('walkthrough exposes every stage in normal document order without API calls',()=>{
+ globalThis.fetch=()=>{throw new Error('Walkthrough must not call AI')};
+ const {container}=render(<ProductWalkthrough/>);
+ const stages=screen.getByRole('navigation',{name:'Walkthrough stages'});
+ const links=within(stages).getAllByRole('link');
+ assert.equal(links.length,3);
+ const sections=links.map(link=>document.getElementById(link.getAttribute('href')!.slice(1))!);
+ for(const section of sections)assert.ok(section&&section.getAttribute('tabindex')==='-1');
+ assert.ok(sections[0].compareDocumentPosition(sections[1])&Node.DOCUMENT_POSITION_FOLLOWING);
+ assert.ok(sections[1].compareDocumentPosition(sections[2])&Node.DOCUMENT_POSITION_FOLLOWING);
+ assert.ok(within(sections[1]).getByText('Page list, content ownership and launch date are to be confirmed.'));
+ assert.equal(within(sections[2]).getAllByRole('listitem').length,4);
+ fireEvent.click(screen.getByRole('button',{name:'“modern”'}));
+ assert.equal(container.querySelector('mark')?.textContent,'modern');
+ assert.match(screen.getByRole('status').textContent||'',/Source highlighted: “modern”/);
+ const sourceLink=screen.getByRole('link',{name:'View original request'});
+ assert.ok(document.getElementById(sourceLink.getAttribute('href')!.slice(1))?.contains(container.querySelector('mark')));
+ assert.equal(screen.getByRole('link',{name:'Explore the examples'}).getAttribute('href'),'#example');
+});

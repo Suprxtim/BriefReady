@@ -253,8 +253,6 @@ docs/                  Implementation and evaluation records
 
 `backend/web/`, `public/`, `frontend/dist/`, local ledgers, `.env` and temporary files are generated or private and remain gitignored.
 
-## Tools, credits and license
-
-Runtime AI: **Google Gemini API**. Development tooling: **OpenAI Codex**. Interface foundations include shadcn/ui, Radix UI and Lucide. Figma Community, React Bits and 21st.dev informed selected layout and interaction ideas; the current preview/spotlight treatments use project-owned implementations rather than imported template artwork.
+## License
 
 Released under the [MIT License](LICENSE).

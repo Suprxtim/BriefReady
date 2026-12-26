@@ -135,3 +135,17 @@ def test_transient_provider_failure_recovers_without_extra_user_request(monkeypa
     assert response.status_code==200
     assert response.json()['provider']=='Gemini'
     assert len(calls)==2
+
+
+def test_slow_usage_check_returns_retryable_error_without_recomposing(monkeypatch):
+    import asyncio
+
+    async def slow(*args):
+        await asyncio.sleep(1)
+    monkeypatch.setattr('backend.main.run_in_threadpool', slow)
+    monkeypatch.setattr('backend.main.USAGE_CHECK_TIMEOUT', .01)
+    response=client.post('/api/compose',json={})
+    assert response.status_code==503
+    assert response.headers['x-review-error']=='usage_timeout'
+    assert response.headers['retry-after']=='5'
+    assert 'draft has not changed' in response.json()['detail']

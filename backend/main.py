@@ -29,6 +29,7 @@ app = FastAPI(title='BriefReady API', version='0.1.0',lifespan=lifespan,
               docs_url=None if production else '/docs',redoc_url=None if production else '/redoc',
               openapi_url=None if production else '/openapi.json')
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=allowed_hosts())
+USAGE_CHECK_TIMEOUT = 8
 gate = asyncio.Semaphore(3)
 client_address=ContextVar('client_address',default='local-evaluation')
 
@@ -54,7 +55,9 @@ async def protections(request: Request, call_next):
             if len(body) > limit: return JSONResponse({'detail': 'Request is too large.'}, status_code=413)
         request._body = bytes(body)
         try:
-            await run_in_threadpool(enforce_request,client_ip(request),request.url.path.rsplit('/',1)[1])
+            await asyncio.wait_for(run_in_threadpool(enforce_request,client_ip(request),request.url.path.rsplit('/',1)[1]), timeout=USAGE_CHECK_TIMEOUT)
+        except TimeoutError:
+            return JSONResponse({'detail':'Usage checks took too long. Your draft has not changed. Please retry shortly.'},status_code=503,headers={'Retry-After':'5','X-Review-Error':'usage_timeout'})
         except HTTPException as exc:
             return JSONResponse({'detail':exc.detail},status_code=exc.status_code,headers=exc.headers)
     response = await call_next(request)

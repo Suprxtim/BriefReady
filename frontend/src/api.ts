@@ -37,3 +37,6 @@ export async function requestReview(path:string,body:unknown,timeout:number,fetc
   throw error;
  }
 }
+
+// Allow serverless startup plus bounded usage checks; composition makes no AI call.
+export const COMPOSE_TIMEOUT = 30000;

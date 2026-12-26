@@ -95,3 +95,23 @@ test('non-retryable AI errors ask for action instead of offering repeated identi
  assert.equal(within(alert).queryByRole('button',{name:/Retry/}),null);
  assert.equal((screen.getByLabelText(/CLIENT REQUEST/) as HTMLTextAreaElement).value,source);
 });
+
+test('saving a reconciled source clears the unsaved-work indicator',async()=>{
+ const reply='Add a searchable photo gallery.';
+ const added={...item,id:'gallery',text:reply,quote:reply,start:0,end:reply.length};
+ mount((path,body)=>{
+  if(path==='/api/analyze')return Response.json(body.source===source?review:{...review,source:reply,items:[added],extraction:{items:[added]}});
+  return Response.json({...review,source:body.source,items:[item,{...added,start:body.source.length-reply.length,end:body.source.length}],extraction:body.extraction});
+ });
+ await firstReview();
+ fireEvent.change(screen.getByLabelText('Client follow-up'),{target:{value:reply}});
+ fireEvent.click(screen.getByRole('button',{name:'Review follow-up'}));
+ await screen.findByRole('heading',{name:'Proposed changes'});
+ fireEvent.click(screen.getByRole('radio',{name:'Approve'}));
+ fireEvent.change(screen.getByRole('combobox'),{target:{value:'keep'}});
+ fireEvent.click(screen.getByRole('button',{name:'Apply approved changes'}));
+ await waitFor(()=>assert.ok(screen.queryByRole('heading',{name:'Proposed changes'})===null));
+ assert.ok(screen.getByText('Unsaved changes · save on this browser or download to keep them.'));
+ fireEvent.click(screen.getByRole('button',{name:'Save on this browser'}));
+ assert.equal(screen.queryByText('Unsaved changes · save on this browser or download to keep them.'),null);
+});

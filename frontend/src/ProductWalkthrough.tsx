@@ -21,7 +21,6 @@ export function ProductWalkthrough(){
     <blockquote>{start>=0&&quote?<>{sample.source.slice(0,start)}<mark>{quote}</mark>{sample.source.slice(start+quote.length)}</>:sample.source}</blockquote>
     <p className="walkthrough-source-hint" role="status">{quote?`Source highlighted: “${quote}”.`:'The words stay the same. The decisions become clearer.'}</p>
     <nav aria-label="Walkthrough stages">{stages.map((stage,index)=><a href={`#${stageId(index)}`} key={stage}><span>0{index+1}</span>{stage}<ArrowDown size={14}/></a>)}</nav>
-    <small>Curated example · no AI call</small>
    </aside></div>
    <div className="walkthrough-stages">
     <section id={stageId(0)} className="walkthrough-stage" aria-labelledby={`${id}-review-heading`} tabIndex={-1}>

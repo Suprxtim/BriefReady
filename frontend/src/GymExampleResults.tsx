@@ -5,10 +5,10 @@ import results from './gymExampleResults.json';
 export function GymExampleResults({onClose}:{onClose:()=>void}){
  return <section id="gym-example-results" className="reconciliation gym-example-results" aria-labelledby="gym-example-title" tabIndex={-1}>
   <div className="follow-up-summary-heading">
-   <h2 id="gym-example-title">Recorded gym example results</h2>
+   <h2 id="gym-example-title">Sample review results</h2>
    <Button variant="outline" onClick={onClose}>Close example results</Button>
   </div>
-  <p>Read-only example from a previous AI run. Opening it uses no AI calls and leaves your draft intact.</p>
+  <p>These saved sample results are read-only. Your draft stays intact.</p>
   <details open>
    <summary>Requirement review</summary>
    <ul className="gym-example-items">{results.review_items.map(item=><li key={item.status+item.text}>

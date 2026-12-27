@@ -22,5 +22,5 @@ test('sample quotes highlight exact source wording and examples update every out
  assert.ok(screen.getByText('What budget has been agreed for this scope?'));
  fireEvent.click(screen.getByRole('button',{name:'A vague request'}));
  assert.ok(screen.getByText('What exact date should the website launch?'));
- assert.equal(screen.getByRole('link',{name:'Try the guided gym sample'}).getAttribute('href'),GUIDED_EXAMPLE_URL);
+ assert.equal(screen.getByRole('link',{name:'Open the sample in the workspace'}).getAttribute('href'),GUIDED_EXAMPLE_URL);
 });

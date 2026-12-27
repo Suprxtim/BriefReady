@@ -4,7 +4,7 @@
 
 BriefReady helps freelancers and small teams turn informal client requests into evidence-backed project briefs. See what is explicitly stated, what needs clarification and which decisions are missing, then edit a brief, check deliverables and prepare the next client conversation.
 
-**[Open BriefReady](https://brief-ready-six-drab.vercel.app/) · [Try the guided gym sample](https://brief-ready-six-drab.vercel.app/workspace?example=guided) · [Review your own request](https://brief-ready-six-drab.vercel.app/workspace)**
+**[Open BriefReady](https://brief-ready-six-drab.vercel.app/) · [Try a sample request](https://brief-ready-six-drab.vercel.app/workspace?example=guided) · [Review your own request](https://brief-ready-six-drab.vercel.app/workspace)**
 
 ![BriefReady landing page](docs/assets/landing.jpg)
 
@@ -39,7 +39,7 @@ BriefReady helps freelancers and small teams turn informal client requests into 
 | Brief and deliverables | Edit the brief, track checklist items, and copy or export your work as Markdown. |
 | Draft recovery | Save and restore a draft on the current browser. Failed AI requests preserve the open draft for retry. |
 
-The guided gym sample includes a matching client follow-up. When live AI is unavailable or the quota is reached, **View example results** opens a clearly labelled recorded walkthrough.
+The guided sample includes a matching client follow-up. When live AI is unavailable or the quota is reached, **View example results** opens a clearly labelled recorded walkthrough.
 
 ## Architecture
 
@@ -202,7 +202,7 @@ cd ..
 python scripts/check_secrets.py
 ```
 
-Automated tests cover evidence validation, review decisions, follow-up reconciliation, both AI review tools, draft persistence, exports, usage limits and serverless routing. Tests use fixtures or mocked AI responses. The guided gym workflow was also checked on the live deployment with real AI calls.
+Automated tests cover evidence validation, review decisions, follow-up reconciliation, both AI review tools, draft persistence, exports, usage limits and serverless routing. Tests use fixtures or mocked AI responses. The guided sample workflow was also checked on the live deployment with real AI calls.
 
 Live evaluation is a separate, opt-in command that consumes provider allowance:
 

@@ -40,7 +40,7 @@ export default function Workspace(){
  const [searchParams]=useSearchParams();
  useEffect(()=>{document.title='Workspace — BriefReady';window.scrollTo(0,0)},[]);
  const {ask,confirmation,finish}=useConfirmation();
- const [initialSource]=useState(()=>searchParams.get('example')==='guided'?GUIDED_REQUEST:searchParams.get('example')==='gym'?EXAMPLES[0].text:'');
+ const [initialSource]=useState(()=>['guided','gym'].includes(searchParams.get('example')??'')?GUIDED_REQUEST:'');
  const [source,setSource]=useState(initialSource); const [draft,setDraft]=useState<Draft|null>(null);
  const [busy,setBusy]=useState(false); const [reviewBusy,setReviewBusy]=useState(false); const [preview,setPreview]=useState(true); const [manualCopy,setManualCopy]=useState<string|null>(null); const [baseline,setBaseline]=useState<string|null>(null); const [baselineSource,setBaselineSource]=useState(initialSource); const [error,setError]=useState(''); const [toast,setToast]=useState('');
  const [showExampleResults,setShowExampleResults]=useState(false);

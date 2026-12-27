@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {render,screen,fireEvent,cleanup,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {InteractivePreview} from '../src/InteractivePreview';
+import {GUIDED_EXAMPLE_URL} from '../src/guidedExample';
 afterEach(cleanup);
 test('sample quotes highlight exact source wording and examples update every output without HTTP calls',()=>{
  globalThis.fetch=()=>{throw new Error('Preview must not call the API')};
@@ -21,5 +22,5 @@ test('sample quotes highlight exact source wording and examples update every out
  assert.ok(screen.getByText('What budget has been agreed for this scope?'));
  fireEvent.click(screen.getByRole('button',{name:'A vague request'}));
  assert.ok(screen.getByText('What exact date should the website launch?'));
- assert.equal(screen.getByRole('link',{name:/Try this/}).getAttribute('href'),'/workspace?example=gym');
+ assert.equal(screen.getByRole('link',{name:'Try the guided gym sample'}).getAttribute('href'),GUIDED_EXAMPLE_URL);
 });

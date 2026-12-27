@@ -5,6 +5,7 @@ import {Link} from 'react-router-dom';
 import {Button} from '@/components/ui/button';
 import './product-preview.css';
 import {examples} from './previewExamples';
+import {GUIDED_EXAMPLE_URL} from './guidedExample';
 
 export function InteractivePreview(){
  const [selected,setSelected]=useState(0);
@@ -23,7 +24,7 @@ export function InteractivePreview(){
      <Tabs.Content value="brief" className="demo-panel demo-document"><span className="demo-eyebrow"><FileText size={15}/>DRAFT PROJECT BRIEF</span><h3>{selected===0?'Gym website':'Three-page website'}</h3><h4>Requested scope</h4><ul>{example.scope.map(line=><li key={line}>{line}</li>)}</ul><h4>Boundaries & open decisions</h4><ul>{example.open.map(line=><li key={line}>{line}</li>)}</ul><p className="demo-document-note">Review with your client before committing.</p></Tabs.Content>
      <Tabs.Content value="questions" className="demo-panel demo-questions"><h3>A better next conversation</h3><p>Resolve the decisions that hold the brief open.</p><ol>{example.questions.map(question=><li key={question}>{question}</li>)}</ol></Tabs.Content>
     </Tabs.Root>
-   </div><div className="demo-footer"><p>Curated examples, not a live analysis. Your own request may produce different results.</p><Button asChild variant="outline"><Link to={selected===0?'/workspace?example=gym':'/workspace'}>{selected===0?'Try this in the workspace':'Review your own request'}<ArrowUpRight size={15}/></Link></Button></div>
+   </div><div className="demo-footer"><p>Curated examples, not a live analysis. Your own request may produce different results.</p><Button asChild variant="outline"><Link to={selected===0?GUIDED_EXAMPLE_URL:'/workspace'}>{selected===0?'Try the guided gym sample':'Review your own request'}<ArrowUpRight size={15}/></Link></Button></div>
   </div>
  </section>;
 }

@@ -1,2 +1,19 @@
 .reconciliation{margin:2rem 0;padding:clamp(1rem,3vw,2rem);border:1px solid var(--border,#d9e1ce);border-radius:18px;background:var(--paper,#f7f6ef);color:#254536;display:grid;gap:1rem}
 .reconciliation p{line-height:1.65;max-width:80ch}.reconciliation textarea{min-height:130px}.reconciliation article{padding:1rem;margin:1rem 0;background:#fffef9;border:1px solid #d9e1ce;border-radius:12px}.reconciliation blockquote{margin:1rem 0;padding-left:1rem;border-left:3px solid #a7bc92}.reconciliation fieldset{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}.reconciliation label{display:block}.reconciliation input{margin-right:.5rem}.reconciliation select{display:block;width:100%;max-width:100%;padding:.7rem;margin-top:.5rem;border:1px solid #a7bc92;border-radius:6px;background:#fffef9}.reconciliation [role=alert]{padding:1rem;background:#f7ecd3;border-radius:8px}.reconciliation button{justify-self:start}
+
+
+.follow-up-summary { padding: 1rem; margin-bottom: 1rem; border: 1px solid #d9e1ce; border-radius: .75rem; background: #eff4e8; overflow-wrap: anywhere; }
+.follow-up-summary-heading, .follow-up-change-label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.follow-up-summary h3 { font-weight: 700; color: #254536; }
+.follow-up-summary > p, .follow-up-changes li > p { margin: .55rem 0 0; }
+.follow-up-changes { display: grid; gap: .55rem; list-style: none; margin: .75rem 0 0; padding: 0; }
+.follow-up-changes li { padding: .7rem .8rem; background: #fffef9; border: 1px solid #d9e1ce; border-radius: .5rem; }
+.follow-up-change-label h4 { font-weight: 650; color: #254536; }
+.follow-up-change-badge { padding: .15rem .5rem; border-radius: .4rem; background: #e4eedc; color: #395b35; font-size: .8rem; }
+.follow-up-change-badge.rejected { background: #f7ecd3; color: #73521b; }
+.follow-up-comparison { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin: .5rem 0 0; }
+.follow-up-comparison div { padding: .5rem .65rem; border-radius: .4rem; background: #f6f5ef; }
+.follow-up-comparison div + div { background: #eff4e8; }
+.follow-up-comparison dt { color: #53684d; font-size: .8rem; font-weight: 650; }
+.follow-up-comparison dd { margin: .15rem 0 0; }
+@media (max-width: 560px) { .follow-up-comparison { grid-template-columns: 1fr; } .follow-up-summary-heading button { min-height: 44px; } }

@@ -7,7 +7,38 @@ import {Button} from './components/ui/button';
 import {Textarea} from './components/ui/textarea';
 import './reconciliation.css';
 
-export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{draft:Draft;disabled:boolean;sampleFollowUp?:string;onBusy:(busy:boolean)=>void;onApply:(draft:Draft)=>void}){
+type FollowUpChange =
+ | {id:string;slot:string;kind:'replaced';before:string;after:string}
+ | {id:string;slot:string;kind:'added'|'rejected';wording:string};
+
+export type FollowUpSummary = FollowUpChange[];
+
+export function ReconciliationSummary({changes,briefEdited,onViewBrief}:{
+ changes:FollowUpSummary;briefEdited?:boolean;onViewBrief:()=>void;
+}){
+ return <section id="follow-up-applied" className="follow-up-summary" tabIndex={-1} aria-labelledby="follow-up-summary-title">
+  <div className="follow-up-summary-heading">
+   <h3 id="follow-up-summary-title">Latest follow-up changes</h3>
+   <Button variant="outline" onClick={onViewBrief}>View updated brief</Button>
+  </div>
+  <p className="sr-only" role="status">Follow-up applied. Review the updated wording and rejected proposals.</p>
+  {briefEdited&&<p>Your manual brief edits were kept. Review them against the updated evidence.</p>}
+  <ul className="follow-up-changes">
+   {changes.map(change=><li key={change.id}>
+    <div className="follow-up-change-label">
+     <h4>{LABELS[change.slot] ?? change.slot}</h4>
+     <span className={`follow-up-change-badge ${change.kind}`}>{change.kind==='replaced'?'Replaced':change.kind==='added'?'Added':'Rejected'}</span>
+    </div>
+    {change.kind==='replaced'?<dl className="follow-up-comparison">
+     <div><dt>Before</dt><dd>{change.before}</dd></div>
+     <div><dt>After</dt><dd>{change.after}</dd></div>
+    </dl>:<p>{change.wording}</p>}
+   </li>)}
+  </ul>
+ </section>;
+}
+
+export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{draft:Draft;disabled:boolean;sampleFollowUp?:string;onBusy:(busy:boolean)=>void;onApply:(draft:Draft,summary:FollowUpSummary)=>void}){
  const [text,setText]=useState(''),[reply,setReply]=useState<Review|null>(null),[choices,setChoices]=useState<Record<string,Choice>>({}),[error,setError]=useState(''),[wait,setWait]=useState(0);
  const candidates=reply?followUpCandidates(draft.review,reply):[];
  async function run(apply=false){
@@ -20,7 +51,17 @@ export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{d
     const decisions=reconciliationActions(draft.review,reply,preview,choices,existing);
     const actions=Object.entries(decisions).map(([id,action])=>({id,action}));
     const review=actions.length?await requestReview('/api/compose',{...body,actions},COMPOSE_TIMEOUT):preview;
-    onApply(mergeReview(draft,review,decisions));
+    const changes:FollowUpSummary=candidates.map(item=>{
+     const choice=choices[item.id];
+     const wording=item.quote||item.text;
+     const entry={id:item.id,slot:item.slot};
+     if(choice.decision==='reject')return {...entry,kind:'rejected',wording};
+     const earlier=draft.review.items.find(previous=>previous.id===choice.replace);
+     return earlier
+      ? {...entry,kind:'replaced',before:earlier.quote||earlier.text,after:wording}
+      : {...entry,kind:'added',wording};
+    });
+    onApply(mergeReview(draft,review,decisions),changes);
    }else{
     const review=await requestReview('/api/analyze',{source:text},110000);
     setReply(review);setChoices({});

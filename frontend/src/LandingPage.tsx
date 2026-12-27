@@ -12,6 +12,7 @@ import {SiteBrand} from './SiteBrand';
 import './landing.css';
 import {InteractivePreview} from './InteractivePreview';
 import {ProductWalkthrough} from './ProductWalkthrough';
+import {GUIDED_EXAMPLE_URL} from './guidedExample';
 
 const faq=[
  ['Do I need an account?','No. Open the workspace and review a request straight away. You can edit, copy and download your draft without signing in.'],
@@ -20,6 +21,26 @@ const faq=[
  ['Can I change the result?','Yes. Review the labels, mark irrelevant decisions as not applicable, edit your brief and questions, and undo review decisions. Human confirmations are labelled separately from the original analysis.'],
  ['Will it send questions to my client?','You stay in charge of sharing. BriefReady prepares questions you can edit and copy; it does not contact your client.'],
 ];
+
+const reviewFeatures = [
+ {title:'Ambiguity Explorer', icon:HelpCircle, description:'Compare possible meanings of unclear wording and turn the difference into a question for your client.'},
+ {title:'Scenario Stress Test', icon:ShieldCheck, description:'Find edge cases in the brief, such as two members trying to reserve the last class spot.'},
+ {title:'Brief Reconciliation', icon:FileText, description:'Review a client’s reply, approve the changes you want, and keep earlier evidence alongside the updated brief.'},
+];
+
+function ReviewFeatures(){
+ return <section className="review-features section-shell" id="review-features" aria-labelledby="review-features-title">
+  <div className="landing-section-heading">
+   <h2 id="review-features-title">Turn open questions into decisions.</h2>
+   <Button asChild variant="outline"><Link to={GUIDED_EXAMPLE_URL}>Try all three with the gym sample <ArrowRight size={16}/></Link></Button>
+  </div>
+  <div className="review-features-grid">
+   {reviewFeatures.map(({title,icon:Icon,description})=><Card key={title} className="review-feature-card">
+    <CardContent><Icon size={23} strokeWidth={1.7} aria-hidden="true"/><h3>{title}</h3><p>{description}</p></CardContent>
+   </Card>)}
+  </div>
+ </section>;
+}
 
 function ProductPreview(){return <div className="hero-preview" aria-label="Illustrative preview of a reviewed project request">
  <div className="preview-grid" aria-hidden="true"/>
@@ -33,9 +54,10 @@ export default function LandingPage(){
  useEffect(()=>landingRoot.current?installScrollReveals(landingRoot.current):undefined,[]);
  useEffect(()=>{document.title='BriefReady — Clarity before commitment';window.scrollTo(0,0)},[]);
  return <div className="landing" ref={landingRoot}><a href="#landing-content" className="skip-link">Skip to content</a>
- <header className="site-header"><div className="site-nav"><SiteBrand/><nav className="desktop-nav" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#why-briefready">Why BriefReady</a><a href="#faq">FAQs</a></nav><div className="site-nav-actions"><Button asChild className="nav-cta"><Link to="/workspace">Open workspace<ArrowUpRight size={15}/></Link></Button><Sheet><SheetTrigger asChild><Button variant="outline" size="icon" className="mobile-nav-trigger" aria-label="Open navigation"><Menu/></Button></SheetTrigger><SheetContent className="bg-background"><SheetHeader><SheetTitle>BriefReady</SheetTitle><SheetDescription>Clarity before commitment.</SheetDescription></SheetHeader><nav className="mobile-nav" aria-label="Mobile navigation">{[['How it works','#how-it-works'],['Why BriefReady','#why-briefready'],['FAQs','#faq']].map(([label,href])=><SheetClose asChild key={href}><a href={href}>{label}<ChevronRight size={16}/></a></SheetClose>)}<SheetClose asChild><Link to="/workspace">Open workspace<ArrowUpRight size={16}/></Link></SheetClose></nav></SheetContent></Sheet></div></div></header>
+ <header className="site-header"><div className="site-nav"><SiteBrand/><nav className="desktop-nav" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#review-features">Features</a><a href="#faq">FAQs</a></nav><div className="site-nav-actions"><Button asChild className="nav-cta"><Link to="/workspace">Open workspace<ArrowUpRight size={15}/></Link></Button><Sheet><SheetTrigger asChild><Button variant="outline" size="icon" className="mobile-nav-trigger" aria-label="Open navigation"><Menu/></Button></SheetTrigger><SheetContent className="bg-background"><SheetHeader><SheetTitle>BriefReady</SheetTitle><SheetDescription>Clarity before commitment.</SheetDescription></SheetHeader><nav className="mobile-nav" aria-label="Mobile navigation">{[['How it works','#how-it-works'],['Features','#review-features'],['FAQs','#faq']].map(([label,href])=><SheetClose asChild key={href}><a href={href}>{label}<ChevronRight size={16}/></a></SheetClose>)}<SheetClose asChild><Link to="/workspace">Open workspace<ArrowUpRight size={16}/></Link></SheetClose></nav></SheetContent></Sheet></div></div></header>
  <main id="landing-content" className="landing-main" tabIndex={-1}>
- <section className="landing-hero section-shell"><div className="hero-copy"><Badge variant="outline" className="hero-eyebrow"><span/>CLARITY BEFORE COMMITMENT</Badge><h1>Good projects start<br/>with a <em>clearer brief.</em></h1><p>Turn vague client requests into clear project briefs. See what’s agreed, what’s uncertain, and what to ask before the work begins.</p><div className="hero-ctas"><Button asChild size="lg" className="landing-cta"><Link to="/workspace">Review a request<ArrowRight size={18}/></Link></Button><Button asChild variant="ghost" className="hero-secondary"><a href="#walkthrough">See how it works<ArrowDownIcon/></a></Button></div><div className="hero-reassurance"><Check size={14}/>No account needed<span>·</span>Your judgement, always</div></div><ProductPreview/></section>
+ <section className="landing-hero section-shell"><div className="hero-copy"><Badge variant="outline" className="hero-eyebrow"><span/>CLARITY BEFORE COMMITMENT</Badge><h1>Good projects start<br/>with a <em>clearer brief.</em></h1><p>Turn vague client requests into clear project briefs. See what’s agreed, what’s uncertain, and what to ask before the work begins.</p><div className="hero-ctas"><Button asChild size="lg" className="landing-cta"><Link to={GUIDED_EXAMPLE_URL}>Try a sample request<ArrowRight size={18}/></Link></Button><Button asChild size="lg" variant="outline" className="hero-secondary"><Link to="/workspace">Review your own request</Link></Button></div><div className="hero-reassurance"><Check size={14}/>No account needed<span>·</span>Your judgement, always</div></div><ProductPreview/></section>
+ <ReviewFeatures/>
  <div className="audience-strip section-shell"><span>MADE FOR THE PERSON<br/>WHO RECEIVES THE REQUEST</span><div><span>Independent freelancers</span><i/><span>Small agencies</span><i/><span>Teams that build</span></div></div>
  <section className="how-section section-shell" id="how-it-works"><div data-scroll-reveal className="landing-section-heading"><div><span className="section-kicker">A LITTLE STRUCTURE. A LOT LESS GUESSWORK.</span><h2>From “can you build this?”<br/>to “here’s what we agreed.”</h2></div><p>A focused workflow for the conversation<br className="desktop"/> that should happen before the project.</p></div><div className="how-grid">{[{n:'01',icon:MessageSquare,title:'Paste the original request',text:'A client message, an email, or a few rough notes. Start with their actual words.'},{n:'02',icon:ShieldCheck,title:'Review what’s really there',text:'Check confirmed requirements, unclear wording and decisions that are still missing.'},{n:'03',icon:FileText,title:'Make the next step clear',text:'Edit your brief, check the deliverables, and copy the questions that move things forward.'}].map(({n,icon:Icon,title,text})=><Card key={n} data-scroll-reveal data-reveal-order={Number(n)-1} className="how-card"><CardContent><div className="how-card-top"><Icon size={24} strokeWidth={1.5}/><span>{n}</span></div><h3>{title}</h3><p>{text}</p></CardContent></Card>)}</div></section>
  <ProductWalkthrough/>
@@ -47,4 +69,3 @@ export default function LandingPage(){
  </main><footer className="site-footer"><div className="section-shell"><SiteBrand/><span>A little clarity goes a long way.</span><nav aria-label="Footer navigation"><Link to="/workspace">Workspace</Link><a href="#privacy">Privacy</a><span>Made by ASTRA</span></nav></div></footer>
  </div>
 }
-function ArrowDownIcon(){return <ArrowRight size={15} className="down-arrow"/>}

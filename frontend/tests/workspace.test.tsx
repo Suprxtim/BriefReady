@@ -4,14 +4,15 @@ import assert from 'node:assert/strict';
 import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
 import {createMemoryRouter,RouterProvider} from 'react-router-dom';
 import Workspace from '../src/Workspace';
+import {GUIDED_REQUEST,GUIDED_FOLLOW_UP} from '../src/guidedExample';
 
 afterEach(()=>{cleanup();localStorage.clear()});
 const source='Build a contact form.';
 const item={id:'form',text:'Contact form',quote:'contact form',slot:'features',status:'Confirmed',reason:'Explicit request',start:8,end:20,kind:'requirement'};
 const review={source,items:[item],rejected:[],questions:[{id:'when',text:'When is delivery?',slot:'deadline'}],provider:'Gemini',notice:'Review required',brief:'# Generated brief',extraction:{items:[item]}};
-function mount(respond:(path:string,body:any)=>Response|Promise<Response>){
+function mount(respond:(path:string,body:any)=>Response|Promise<Response>,entry='/workspace'){
  globalThis.fetch=async(path,options)=>String(path)==='/api/health'?Response.json({provider:'Gemini'}):respond(String(path),JSON.parse(String(options?.body)));
- render(<RouterProvider router={createMemoryRouter([{path:'/workspace',element:<Workspace/>}],{initialEntries:['/workspace']})}/>);
+ render(<RouterProvider router={createMemoryRouter([{path:'/workspace',element:<Workspace/>}],{initialEntries:[entry]})}/>);
 }
 async function firstReview(){
  fireEvent.change(screen.getByLabelText(/CLIENT REQUEST/),{target:{value:source}});
@@ -175,4 +176,32 @@ test('scenario retry, question addition and dismissal leave the review intact',a
  const questions=screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement;
  assert.equal(questions.value,'1. When is delivery?\n\n2. '+question);
  assert.equal(calls,2);
+});
+
+test('guided sample is opt-in and tools focus their destination',async()=>{
+ const quote='Make class booking simple for visitors.';
+ const start=GUIDED_REQUEST.indexOf(quote);
+ let calls=0;
+ mount((_path,body)=>{
+  calls++;
+  assert.equal(body.source,GUIDED_REQUEST);
+  return Response.json({...review,source:GUIDED_REQUEST,items:[{...item,text:quote,quote,start,end:start+quote.length,status:'Unclear'}]});
+ },'/workspace?example=guided');
+ assert.equal((screen.getByRole('textbox',{name:'CLIENT REQUEST'}) as HTMLTextAreaElement).value,GUIDED_REQUEST);
+ assert.equal(calls,0);
+ fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ await screen.findByRole('navigation',{name:'Review tools'});
+ fireEvent.click(await screen.findByRole('button',{name:/Explore unclear requirements/}));
+ const explore=screen.getByRole('button',{name:'Explore interpretations'});
+ await waitFor(()=>assert.ok(document.activeElement===explore,'Explorer action should receive focus'));
+ fireEvent.click(screen.getByRole('button',{name:/Check edge cases/}));
+ await waitFor(()=>assert.ok(document.activeElement===screen.getByRole('region',{name:'Scenario Stress Test'}),'Scenario panel should receive focus'));
+ fireEvent.click(screen.getByRole('button',{name:/Update from a client reply/}));
+ const field=screen.getByRole('textbox',{name:'Client follow-up'}) as HTMLTextAreaElement;
+ await waitFor(()=>assert.ok(document.activeElement===field,'Follow-up input should receive focus'));
+ fireEvent.click(screen.getByRole('button',{name:'Load sample follow-up'}));
+ assert.equal(field.value,GUIDED_FOLLOW_UP);
+ assert.equal(calls,1);
+ fireEvent.change(field,{target:{value:'My own reply'}});
+ assert.equal((screen.getByRole('button',{name:'Load sample follow-up'}) as HTMLButtonElement).disabled,true);
 });

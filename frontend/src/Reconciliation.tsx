@@ -7,7 +7,7 @@ import {Button} from './components/ui/button';
 import {Textarea} from './components/ui/textarea';
 import './reconciliation.css';
 
-export function Reconciliation({draft,disabled,onBusy,onApply}:{draft:Draft;disabled:boolean;onBusy:(busy:boolean)=>void;onApply:(draft:Draft)=>void}){
+export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{draft:Draft;disabled:boolean;sampleFollowUp?:string;onBusy:(busy:boolean)=>void;onApply:(draft:Draft)=>void}){
  const [text,setText]=useState(''),[reply,setReply]=useState<Review|null>(null),[choices,setChoices]=useState<Record<string,Choice>>({}),[error,setError]=useState(''),[wait,setWait]=useState(0);
  const candidates=reply?followUpCandidates(draft.review,reply):[];
  async function run(apply=false){
@@ -28,11 +28,19 @@ export function Reconciliation({draft,disabled,onBusy,onApply}:{draft:Draft;disa
   }catch(e){setError(e instanceof Error?e.message:'Unable to review this follow-up. Your draft is unchanged.');if(e instanceof ReviewError)setWait(e.retryAt)}
   finally{onBusy(false)}
  }
- return <section className="reconciliation" aria-labelledby="reconciliation-title">
+ function changeText(value:string){
+  setText(value);
+  setReply(null);
+  setChoices({});
+  setError('');
+ }
+ return <section id="brief-reconciliation" className="reconciliation" aria-labelledby="reconciliation-title" tabIndex={-1}>
   <h2 id="reconciliation-title">Brief Reconciliation</h2>
   <p>Bring in a client reply. Review each proposed change before updating the brief. Earlier evidence stays in the project. Follow-up proposals are temporary until applied; save your project after applying changes.</p>
-  <label htmlFor="follow-up">Client follow-up</label>
-  <Textarea id="follow-up" value={text} disabled={disabled} maxLength={Math.max(0,12000-draft.review.source.length-22)} onChange={e=>{setText(e.target.value);setReply(null);setChoices({});setError('')}} placeholder="Paste the client’s clarification or revised deadline…"/>
+  <div className="follow-up-entry"><label htmlFor="follow-up">Client follow-up</label>
+   {sampleFollowUp&&<Button variant="outline" size="sm" disabled={disabled||!!text} onClick={()=>{changeText(sampleFollowUp);document.getElementById('follow-up')?.focus()}}>Load sample follow-up</Button>}
+  </div>
+  <Textarea id="follow-up" value={text} disabled={disabled} maxLength={Math.max(0,12000-draft.review.source.length-22)} onChange={e=>changeText(e.target.value)} placeholder="Paste the client’s clarification or revised deadline…"/>
   <Button disabled={disabled||text.trim().length<10} onClick={()=>run()}>Review follow-up</Button>
   {disabled&&<p role="status">Updating or reviewing evidence. Your existing draft stays available.</p>}
   {error&&<div role="alert"><p>{error}</p><p>Your existing draft is unchanged. Retry after any indicated waiting period.</p></div>}

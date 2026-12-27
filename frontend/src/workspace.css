@@ -18,3 +18,17 @@
 .ambiguity-panel li { background: #fffef9; border-radius: 8px; padding: .75rem; }
 .ambiguity-panel li p { margin-bottom: 0; }
 .ambiguity-panel [role='status'] { display: block; margin-top: .5rem; }
+
+.workspace-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .65rem; margin: 0 0 1rem; }
+.workspace-tools > button { display: grid; justify-content: start; justify-items: start; min-height: 54px; height: auto; padding: .65rem .85rem; text-align: left; white-space: normal; }
+.workspace-tools small { font-size: .74rem; color: #53684d; font-weight: 400; }
+.sample-context, .workspace-filter-hint { padding: .6rem .85rem; color: #53684d; background: #eff4e8; font-size: .85rem; }
+.sample-context { margin: 0; }
+.workspace-filter-hint { margin: .5rem; border-radius: .5rem; }
+.follow-up-entry { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
+#scenario-stress-test, #follow-up, #question-editor, #tab-content, [data-explore-control] { scroll-margin-top: 1rem; }
+
+@media (max-width: 560px) {
+ .workspace-tools { grid-template-columns: 1fr; }
+ .follow-up-entry button { min-height: 44px; }
+}

@@ -4,8 +4,9 @@ export class ReviewError extends Error {
  readonly retryable:boolean;
  readonly retryAt:number;
  readonly code:string;
- constructor(message:string,retryable=true,retryAt=0,code='review_failed'){
-  super(message);this.name='ReviewError';this.retryable=retryable;this.retryAt=retryAt;this.code=code;
+ readonly status?:number;
+ constructor(message:string,retryable=true,retryAt=0,code='review_failed',status?:number){
+  super(message);this.name='ReviewError';this.retryable=retryable;this.retryAt=retryAt;this.code=code;this.status=status;
  }
 }
 function retryTime(header:string|null):number{
@@ -21,7 +22,7 @@ async function requestJson<T>(path:string,body:unknown,timeout:number,validate:(
  try{
   const response=await fetcher(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
   const retryable=response.headers.get('X-Review-Retryable')==='false'?false:response.ok||response.status===408||response.status===429||response.status>=500;
-  const fail=(message:string)=>new ReviewError(message,retryable,retryTime(response.headers.get('Retry-After')),response.headers.get('X-Review-Error')||'review_failed');
+  const fail=(message:string)=>new ReviewError(message,retryable,retryTime(response.headers.get('Retry-After')),response.headers.get('X-Review-Error')||'review_failed',response.status);
   let data:unknown;try{data=await response.json()}catch{
    throw fail(response.ok?'BriefReady received an unreadable review. Please try again.':'The server could not complete the review. Please try again shortly.');
   }

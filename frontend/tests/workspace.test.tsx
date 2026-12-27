@@ -117,6 +117,7 @@ test('saving a reconciled source clears the unsaved-work indicator',async()=>{
  assert.equal(screen.queryByText('Unsaved changes · save on this browser or download to keep them.'),null);
 });
 
+
 test('ambiguity retry and adding a question preserve review labels and manual question edits',async()=>{
  const unclear={...item,status:'Unclear'};
  const question='Should enquiries be emailed or stored for review?';
@@ -148,6 +149,7 @@ test('ambiguity retry and adding a question preserve review labels and manual qu
  assert.equal(attempts,2);
 });
 
+
 test('scenario retry, question addition and dismissal leave the review intact',async()=>{
  const question='Who gets the last spot when requests arrive together?';
  let calls=0;
@@ -178,6 +180,7 @@ test('scenario retry, question addition and dismissal leave the review intact',a
  assert.equal(calls,2);
 });
 
+
 test('guided sample is opt-in and tools focus their destination',async()=>{
  const quote='Make class booking simple for visitors.';
  const start=GUIDED_REQUEST.indexOf(quote);
@@ -204,4 +207,30 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  assert.equal(calls,1);
  fireEvent.change(field,{target:{value:'My own reply'}});
  assert.equal((screen.getByRole('button',{name:'Load sample follow-up'}) as HTMLButtonElement).disabled,true);
+});
+
+
+for(const status of [429,503])test(`recorded gym results are available after HTTP ${status} without another AI call`,async()=>{
+ let calls=0;
+ mount((_path,body)=>{
+  calls++;
+  if(body.source===source)return Response.json(review);
+  assert.equal(body.source,GUIDED_REQUEST);
+  return Response.json({detail:'Live AI is unavailable for this request.'},{status,headers:{'Retry-After':'60'}});
+ });
+ await firstReview();
+ fireEvent.click(screen.getByRole('button',{name:'Load gym sample'}));
+ fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ await screen.findByRole('alert');
+ fireEvent.click(screen.getByRole('button',{name:'View example results'}));
+ const example=screen.getByRole('region',{name:'Recorded gym example results'});
+ assert.ok(within(example).getByText('Brief Reconciliation'));
+ assert.ok(within(example).getByText('Launch by 27 February 2027.',{selector:'dd'}));
+ assert.ok(within(example).getByText('Maybe add a photo gallery if the budget allows.',{selector:'blockquote'}));
+ assert.equal(calls,2);
+ assert.ok(screen.getByRole('region',{name:'Your request, made clearer'}));
+ fireEvent.change(screen.getByRole('textbox',{name:'CLIENT REQUEST'}),{target:{value:GUIDED_REQUEST+' Add invoices.'}});
+ assert.equal(screen.queryByRole('region',{name:'Recorded gym example results'}),null);
+ assert.equal(screen.queryByRole('button',{name:'View example results'}),null);
+ assert.equal(calls,2);
 });

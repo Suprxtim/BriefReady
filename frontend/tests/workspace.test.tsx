@@ -181,6 +181,43 @@ test('scenario retry, question addition and dismissal leave the review intact',a
 });
 
 
+for(const tool of ['Ambiguity Explorer','Scenario Stress Test']){
+ test(`${tool} flags similar questions before adding and preserves manual edits`,async()=>{
+  const ambiguity=tool==='Ambiguity Explorer';
+  const existing='Do staff need to approve a class booking, or can visitors reserve a spot immediately?';
+  const edited=`1. ${existing}\n\n2. My handwritten question?  `;
+  const suggestion='Should class bookings be approved by staff or confirmed instantly?';
+  mount(path=>{
+   if(path==='/api/analyze')return Response.json(ambiguity?{...review,items:[{...item,status:'Unclear'}]}:review);
+   if(path==='/api/explore-ambiguity'&&ambiguity)return Response.json({question:suggestion,alternatives:[]});
+   assert.equal(path,'/api/stress-test');
+   return Response.json({scenarios:[{requirement_id:item.id,situation:'Two clients request the last spot.',question:suggestion}]});
+  });
+  await firstReview();
+  fireEvent.click(screen.getByRole('tab',{name:'Brief & checklist'}));
+  fireEvent.click(screen.getByRole('button',{name:'Edit brief'}));
+  fireEvent.change(screen.getByLabelText('Editable project brief'),{target:{value:'My carefully edited brief'}});
+  fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+  fireEvent.change(screen.getByRole('textbox',{name:/questions/i}),{target:{value:edited}});
+  fireEvent.click(screen.getByRole('tab',{name:/^Review/i}));
+  if(ambiguity){
+   fireEvent.click(screen.getByRole('button',{name:'Explore interpretations'}));
+   fireEvent.click(screen.getByRole('button',{name:'Generate interpretations'}));
+  }else fireEvent.click(screen.getByRole('button',{name:'Generate scenarios'}));
+  await screen.findByText('Similar question already in your draft');
+  assert.ok(screen.getByText(existing));
+  assert.ok(screen.getByRole('button',{name:'View client questions'}));
+  assert.equal(screen.queryByRole('button',{name:'Add to client questions'}),null);
+  fireEvent.click(screen.getByRole('button',{name:'Add anyway'}));
+  assert.equal((screen.getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
+  fireEvent.click(screen.getByRole('button',{name:'View client questions'}));
+  assert.equal((screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value,`${edited}\n\n3. ${suggestion}`);
+  fireEvent.click(screen.getByRole('tab',{name:'Brief & checklist'}));
+  fireEvent.click(screen.getByRole('button',{name:'Edit brief'}));
+  assert.equal((screen.getByLabelText('Editable project brief') as HTMLTextAreaElement).value,'My carefully edited brief');
+ });
+}
+
 test('guided sample is opt-in and tools focus their destination',async()=>{
  const quote='Make class booking simple for visitors.';
  const start=GUIDED_REQUEST.indexOf(quote);

@@ -1,7 +1,7 @@
 import {useEffect, useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {requestAmbiguity, ReviewError, type AmbiguityResult} from './api';
-import {hasClientQuestion} from './clientQuestions';
+import {ClientQuestionActions} from './ClientQuestionActions';
 import type {Draft, Item} from './review';
 
 export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuestions}:{
@@ -52,12 +52,8 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
    </li>)}</ul></>:<p>There isn’t enough detail to suggest distinct interpretations. Start with this question.</p>}
    <h4>Question for the client</h4>
    <p>{result.question}</p>
-   <div className="card-controls">
-    <Button type="button" size="sm" variant="outline" disabled={disabled||hasClientQuestion(draft.questions,result.question)} onClick={()=>onAddQuestion(result.question)}>
-     {hasClientQuestion(draft.questions,result.question)?'Question added':'Add to client questions'}
-    </Button>
-    {hasClientQuestion(draft.questions,result.question)&&onViewQuestions&&<Button type="button" size="sm" variant="ghost" onClick={onViewQuestions}>View client questions</Button>}
-   </div>
+   <ClientQuestionActions question={result.question} existingQuestions={draft.questions} disabled={disabled}
+    onAddQuestion={onAddQuestion} onViewQuestions={onViewQuestions}/>
   </div>}
  </section>;
 }

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Button} from '@/components/ui/button';
-import {hasClientQuestion} from './clientQuestions';
+import {ClientQuestionActions} from './ClientQuestionActions';
 import {requestStressTest, ReviewError, type StressScenario} from './api';
 import type {Draft} from './review';
 
@@ -62,11 +62,9 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
      {evidence?.quote&&<blockquote>{evidence.quote}</blockquote>}
      <h4>Question for the client</h4>
      <p>{item.question}</p>
+     <ClientQuestionActions question={item.question} existingQuestions={draft.questions} disabled={disabled}
+      onAddQuestion={onAddQuestion} onViewQuestions={onViewQuestions}/>
      <div className="card-controls">
-      <Button type="button" size="sm" variant="outline" disabled={disabled||hasClientQuestion(draft.questions,item.question)} onClick={()=>onAddQuestion(item.question)}>
-       {hasClientQuestion(draft.questions,item.question)?'Question added':'Add to client questions'}
-      </Button>
-      {hasClientQuestion(draft.questions,item.question)&&onViewQuestions&&<Button type="button" size="sm" variant="ghost" onClick={onViewQuestions}>View client questions</Button>}
       <Button type="button" size="sm" variant="ghost" aria-label={`Dismiss scenario: ${item.situation}`} onClick={()=>setDismissed(current=>[...current,item.question])}>Dismiss</Button>
      </div>
     </article>;

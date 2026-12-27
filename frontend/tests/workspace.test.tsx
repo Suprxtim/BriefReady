@@ -232,8 +232,10 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
  await screen.findByRole('navigation',{name:'Review tools'});
  fireEvent.click(await screen.findByRole('button',{name:/Explore unclear requirements/}));
- const explore=screen.getByRole('button',{name:'Explore interpretations'});
- await waitFor(()=>assert.ok(document.activeElement===explore,'Explorer action should receive focus'));
+ const panel=screen.getByRole('region',{name:`Ambiguity Explorer for ${quote}`});
+ const explore=within(panel).getByRole('button',{name:'Generate interpretations'});
+ await waitFor(()=>assert.ok(document.activeElement===explore,'Generation action should receive focus'));
+ assert.equal(calls,1,'Opening Explorer should not spend AI allowance');
  fireEvent.click(screen.getByRole('button',{name:/Check edge cases/}));
  await waitFor(()=>assert.ok(document.activeElement===screen.getByRole('region',{name:'Scenario Stress Test'}),'Scenario panel should receive focus'));
  fireEvent.click(screen.getByRole('button',{name:/Update from a client reply/}));

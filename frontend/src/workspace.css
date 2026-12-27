@@ -26,7 +26,7 @@
 .sample-context { margin: 0; }
 .workspace-filter-hint { margin: .5rem; border-radius: .5rem; }
 .follow-up-entry { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; }
-#scenario-stress-test, #follow-up, #follow-up-applied, #question-editor, #tab-content, [data-explore-control] { scroll-margin-top: 1rem; }
+#scenario-stress-test, #follow-up, #follow-up-applied, #question-editor, #tab-content, [data-explore-generation] { scroll-margin-top: 1rem; }
 
 @media (max-width: 560px) {
  .workspace-tools { grid-template-columns: 1fr; }

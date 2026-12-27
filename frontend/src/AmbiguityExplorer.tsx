@@ -41,7 +41,7 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
 
  return <section className="ambiguity-panel" aria-label={`Ambiguity Explorer for ${item.text}`} aria-busy={busy}>
   <p>Consider possible meanings before asking the client what they intend.</p>
-  {!result&&(!error||error.retryable)&&<Button type="button" size="sm" variant="outline" disabled={disabled||busy||waiting} onClick={explore}>
+  {!result&&(!error||error.retryable)&&<Button type="button" size="sm" variant="outline" data-explore-generation disabled={disabled||busy||waiting} onClick={explore}>
    {busy?'Exploring…':waiting?'Retry available shortly':error?'Retry exploration':'Generate interpretations'}
   </Button>}
   {busy&&<span role="status">Exploring this requirement.</span>}

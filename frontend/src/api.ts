@@ -55,5 +55,17 @@ export function requestAmbiguity(body:unknown):Promise<AmbiguityResult>{
  return requestJson('/api/explore-ambiguity',body,110000,isAmbiguityResult,fetch);
 }
 
+export type StressScenario = {requirement_id:string;situation:string;question:string};
+type StressResult = {scenarios:StressScenario[]};
+
+export function requestStressTest(body:unknown):Promise<StressResult>{
+ return requestJson('/api/stress-test',body,110000,(value):value is StressResult=>{
+  const result=value as Partial<StressResult>|null;
+  return !!result&&Array.isArray(result.scenarios)&&result.scenarios.length<=3&&
+   result.scenarios.every(item=>item&&typeof item.requirement_id==='string'&&
+    typeof item.situation==='string'&&typeof item.question==='string'&&/^[^?\r\n]+\?$/.test(item.question));
+ },fetch);
+}
+
 // Allow serverless startup plus bounded usage checks; composition makes no AI call.
 export const COMPOSE_TIMEOUT = 30000;

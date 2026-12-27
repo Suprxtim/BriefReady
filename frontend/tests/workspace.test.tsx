@@ -146,3 +146,33 @@ test('ambiguity retry and adding a question preserve review labels and manual qu
  assert.equal((screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value,'1. My existing client question?\n\n2. '+question);
  assert.equal(attempts,2);
 });
+
+test('scenario retry, question addition and dismissal leave the review intact',async()=>{
+ const question='Who gets the last spot when requests arrive together?';
+ let calls=0;
+ mount((path,body)=>{
+  if(path==='/api/analyze')return Response.json(review);
+  assert.equal(path,'/api/stress-test');
+  assert.equal(body.source,source);
+  if(++calls===1)return Response.json({detail:'AI temporarily unavailable'},{status:503});
+  return Response.json({scenarios:[
+   {requirement_id:item.id,situation:'Two clients request the last spot.',question},
+   {requirement_id:item.id,situation:'A client cancels a reservation.',question:'How much cancellation notice is required?'},
+  ]});
+ });
+ await firstReview();
+ const panel=screen.getByRole('region',{name:'Scenario Stress Test'});
+ fireEvent.click(within(panel).getByRole('button',{name:'Generate scenarios'}));
+ await within(panel).findByRole('alert');
+ fireEvent.click(within(panel).getByRole('button',{name:'Retry stress test'}));
+ await within(panel).findByText(question);
+ fireEvent.click(within(panel).getByRole('button',{name:/Dismiss scenario: A client cancels/}));
+ assert.equal(within(panel).queryByText('How much cancellation notice is required?'),null);
+ fireEvent.click(within(panel).getByRole('button',{name:'Add to client questions'}));
+ assert.equal((within(panel).getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
+ assert.ok(screen.getByRole('button',{name:'Needs clarification'}));
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ const questions=screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement;
+ assert.equal(questions.value,'1. When is delivery?\n\n2. '+question);
+ assert.equal(calls,2);
+});

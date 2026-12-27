@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .engine import Extraction, local_extract, validate
 from .review import ReviewAction, compose
 from .ambiguity import AmbiguityResult, PROMPT as AMBIGUITY_PROMPT
+from .scenarios import ScenarioResult, PROMPT as SCENARIO_PROMPT
 from .limits import enforce_request, get_ledger, reserve_attempt, finish_attempt
 from .production import validate_production, allowed_hosts
 from .security import SECURITY_HEADERS, client_ip
@@ -44,7 +45,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.middleware('http')
 async def protections(request: Request, call_next):
-    if request.url.path in ['/api/analyze','/api/compose','/api/explore-ambiguity']:
+    if request.url.path in ['/api/analyze','/api/compose','/api/explore-ambiguity','/api/stress-test']:
         origin=request.headers.get('origin')
         if request.headers.get('sec-fetch-site')=='cross-site' or (origin and origin!=f'{request.url.scheme}://{request.headers.get("host","")}'):
             return JSONResponse({'detail':'Open BriefReady directly to review this request.'},status_code=403)
@@ -261,6 +262,39 @@ async def explore_ambiguity(request: ExploreRequest, http: Request):
         finally:
             client_address.reset(token)
 
+
+@app.post('/api/stress-test', response_model=ScenarioResult)
+async def stress_test(request: ComposeRequest, http: Request):
+    review = recompose(request)
+    active = [item for item in review['items'] if item.get('included', True) and item['quote']]
+    requirements = [item for item in active if item.get('kind') != 'exclusion']
+    if not requirements:
+        return ScenarioResult(scenarios=[])
+    if not os.getenv('GEMINI_API_KEY'):
+        raise HTTPException(503, 'Scenario Stress Test needs an AI connection.', headers={'X-Review-Retryable':'false'})
+    if gate.locked():
+        raise HTTPException(429, 'Reviewer is busy. Try again shortly.', headers={'Retry-After':'5'})
+    async with gate:
+        token = client_address.set(client_ip(http))
+        try:
+            result = await generate_structured(SCENARIO_PROMPT, {
+                'requirements': [
+                    {field: item[field] for field in ('id', 'quote', 'slot', 'status')}
+                    for item in requirements
+                ],
+                'exclusions': [item['quote'] for item in active if item.get('kind') == 'exclusion'],
+                'existing_questions': [item['text'] for item in review['all_questions']],
+            }, ScenarioResult)
+        finally:
+            client_address.reset(token)
+    eligible = {item['id'] for item in requirements}
+    if any(scenario.requirement_id not in eligible for scenario in result.scenarios):
+        raise ai_failure('ai_invalid_response', 1)
+    existing = {' '.join(item['text'].casefold().rstrip('?').split()) for item in review['all_questions']}
+    return ScenarioResult(scenarios=[
+        scenario for scenario in result.scenarios
+        if ' '.join(scenario.question.casefold().rstrip('?').split()) not in existing
+    ])
 
 bundled = Path(__file__).resolve().parent / 'web'
 dist = bundled if (bundled/'index.html').is_file() else Path(__file__).resolve().parent.parent / 'frontend' / 'dist'

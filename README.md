@@ -4,19 +4,18 @@
 
 BriefReady helps freelancers and small teams turn informal client requests into evidence-backed project briefs. See what is explicitly stated, what needs clarification and which decisions are missing, then edit a brief, check deliverables and prepare the next client conversation.
 
-**[Open BriefReady](https://brief-ready-six-drab.vercel.app/) · [Launch the workspace](https://brief-ready-six-drab.vercel.app/workspace)**
+**[Open BriefReady](https://brief-ready-six-drab.vercel.app/) · [Try the guided gym sample](https://brief-ready-six-drab.vercel.app/workspace?example=guided) · [Review your own request](https://brief-ready-six-drab.vercel.app/workspace)**
 
-Built by **ASTRA · Supratim Haldar**, a solo project for **CodeWarriors India 2026**.
-
-![BriefReady's deployed cream-and-green landing page](docs/assets/landing.jpg)
+![BriefReady landing page](docs/assets/landing.jpg)
 
 ## How it works
 
 1. **Paste the original request.** Its wording stays intact beside the review.
 2. **Inspect the evidence.** Select a quoted item to highlight its exact source.
 3. **Review the decisions.** Confirm, flag uncertainty, omit an item or mark a missing decision not applicable. Actions can be undone.
-4. **Make the draft useful.** Edit the brief and questions, check deliverables, then copy or download the result.
-5. **Save only if you choose.** Draft saving is optional and local to the current browser.
+4. **Resolve open decisions.** Explore a vague requirement, test the brief against edge cases, or review a client follow-up.
+5. **Share the draft.** Edit the brief and questions, check deliverables, then copy or download the result.
+6. **Save only if you choose.** Draft saving is optional and local to the current browser.
 
 | Label | Meaning |
 | --- | --- |
@@ -24,24 +23,23 @@ Built by **ASTRA · Supratim Haldar**, a solo project for **CodeWarriors India 2
 | **Unclear** | Relevant wording exists, but its meaning, conditions or interpretation need review. |
 | **Missing** | A potentially relevant project decision has not been stated. There is no fabricated source quote. |
 
-**Exact quotes verify provenance, not interpretation.** Check context and applicability before treating a draft as agreed scope.
+**Review the wording in context.** Exact quotes establish where a requirement came from. You decide whether the interpretation belongs in the brief.
 
 ![Live review showing status summaries and an exact source highlight on a synthetic request](docs/assets/review.jpg)
 
-## What is available
+## Workspace features
 
-- AI-assisted requirement extraction with structured response validation.
-- Exact quote checks, source highlighting and a separate area for unverified evidence.
-- Conservative handling of vague wording, conditional scope, negation and explicit exclusions.
-- Project-sensitive missing-decision checks and prioritised clarification questions.
-- Reversible human review actions, with original evidence and reviewer attribution preserved.
-- Editable project brief and questions, plus a deliverables checklist with completion and removal controls.
-- Clipboard copying, a manual-copy fallback and Markdown export.
-- Optional browser save, restore and delete, with unsaved-work safeguards.
-- Clear AI failure messages, bounded retries and cooldowns that preserve the existing request and draft on failure.
-- Separate landing page and workspace, interactive examples, a product walkthrough, responsive layouts and reduced-motion support.
+| Feature | What you can do |
+| --- | --- |
+| Evidence-backed review | Follow exact quotes back to the request, prioritise missing decisions, and undo review decisions. |
+| Ambiguity Explorer | Compare plausible meanings of an unclear requirement, see how each could affect scope, and add a focused client question. |
+| Scenario Stress Test | Surface edge cases in reviewed requirements, such as a class reaching capacity, and decide which questions to ask. |
+| Brief Reconciliation | Review a client reply, approve or reject each proposed update, and compare the old and new wording while retaining earlier evidence. |
+| Client questions | Edit and copy the list. Suggestions from either review tool flag similar wording before you add them. |
+| Brief and deliverables | Edit the brief, track checklist items, and copy or export your work as Markdown. |
+| Draft recovery | Save and restore a draft on the current browser. Failed AI requests preserve the open draft for retry. |
 
-The public build uses the cream-and-green design on `main`.
+The guided gym sample includes a matching client follow-up. When live AI is unavailable or the quota is reached, **View example results** opens a clearly labelled recorded walkthrough.
 
 ## Architecture
 
@@ -49,7 +47,7 @@ The public build uses the cream-and-green design on `main`.
 flowchart LR
     Browser["React workspace"] -->|Analyze request| API["FastAPI"]
     API --> Limits["Reserve usage allowance"]
-    Limits --> AI["Gemini structured extraction"]
+    Limits --> AI["Structured AI responses"]
     AI --> Validate["Pydantic + exact evidence checks"]
     Validate --> Assemble["Decision slots + brief assembly"]
     Assemble --> Browser
@@ -57,14 +55,14 @@ flowchart LR
     Compose --> Validate
 ```
 
-AI proposes requirements and labels. Server-side code checks the schema and exact source spans, applies evidence/uncertainty guards, identifies relevant open decisions and assembles the brief. Human review updates use `/api/compose` without another model request. Manual brief and question edits remain in the browser and survive review updates.
+AI proposes requirements and labels. Server-side code validates the response and exact source spans, applies evidence and uncertainty rules, identifies relevant open decisions and assembles the brief. The same API also generates interpretations and edge cases from reviewed evidence. Human review updates and approved follow-up changes are applied through `/api/compose` without another model request. Manual brief and question edits remain in the browser and survive review updates.
 
 | Layer | Implementation |
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite, React Router |
 | UI | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide |
 | Backend | FastAPI, Pydantic, httpx |
-| Runtime AI | Google Gemini API with structured JSON output |
+| Runtime AI | Structured JSON responses validated against server-side schemas |
 | Hosting | Vercel, with the frontend and API on one origin |
 | Usage protection | Upstash Redis in production; SQLite for local development |
 | Draft storage | Optional browser `localStorage`; user-managed Markdown exports |
@@ -185,6 +183,8 @@ See [Vercel/Upstash implementation notes](docs/VERCEL_UPSTASH.md) and [deploymen
 | `GET /api/ready` | Check application/storage readiness; does not perform an AI review. |
 | `POST /api/analyze` | Analyse a 10-12,000-character source request; whitespace-only or too-short text is rejected. |
 | `POST /api/compose` | Apply review decisions to an existing extraction without another AI call. |
+| `POST /api/explore-ambiguity` | Generate hypothetical interpretations and a question for a selected unclear requirement with source evidence. |
+| `POST /api/stress-test` | Generate hypothetical edge cases and client questions from reviewed requirements. |
 
 Review endpoints enforce same-origin browser access, body-size limits and usage allowances. Local FastAPI docs are available at `/docs`; production API documentation routes are disabled.
 
@@ -202,11 +202,7 @@ cd ..
 python scripts/check_secrets.py
 ```
 
-Latest verified `main` results: **134 backend tests and 27 frontend tests passed**. Frontend tests include 17 unit tests and 10 DOM interaction tests. The production build passes, with a Vite advisory that the main JavaScript chunk is slightly above 500 kB before gzip.
-
-Tests cover evidence checks, negation/conditions, review actions, edit preservation, persistence, export helpers, provider failure classifications, cooldowns, usage limits, Redis-script behavior through an emulator and serverless routing. Automated tests use recorded responses or mocked provider calls; they do not make live AI requests.
-
-Recorded quality evaluation includes 20 synthetic requests and a later set of 12 distinct requests. On the latter set, selected checks improved from **62/71 to 71/71** after prompt/validation changes. These are targeted regression checks, **not an independently measured accuracy rate**. A subsequent live deployed request also verified the source-review-brief-question workflow.
+Automated tests cover evidence validation, review decisions, follow-up reconciliation, both AI review tools, draft persistence, exports, usage limits and serverless routing. Tests use fixtures or mocked AI responses. The guided gym workflow was also checked on the live deployment with real AI calls.
 
 Live evaluation is a separate, opt-in command that consumes provider allowance:
 
@@ -214,7 +210,7 @@ Live evaluation is a separate, opt-in command that consumes provider allowance:
 python -X utf8 -m backend.evaluate_labels --cases backend/tests/fresh_cases.json --output tmp/fresh-evaluation.json --delay 4
 ```
 
-Keep evaluation inputs synthetic. See [label evaluation](docs/LABEL_EVALUATION.md), [fresh evaluation](docs/FRESH_EVALUATION.md), [workflow validation](docs/WORKFLOW_VALIDATION.md) and [AI recovery checks](docs/AI_ERROR_RECOVERY.md) for methods and limits. These reports describe their respective milestones; earlier local-only notes are historical, while current status and live links appear above.
+Keep evaluation inputs synthetic. Methods and results are available in the [label evaluation](docs/LABEL_EVALUATION.md), [fresh evaluation](docs/FRESH_EVALUATION.md), [workflow validation](docs/WORKFLOW_VALIDATION.md) and [AI recovery checks](docs/AI_ERROR_RECOVERY.md).
 
 ## Privacy and current limitations
 
@@ -226,14 +222,6 @@ Keep evaluation inputs synthetic. See [label evaluation](docs/LABEL_EVALUATION.m
 - The product does not send messages to clients. Users decide what to copy or share.
 - Broad real-user studies, physical-device coverage and screen-reader verification remain incomplete. Google Fonts is an external font request, with system fonts as fallback.
 
-## Round 3 roadmap
-
-These are planned capabilities, not completed Round 2 features:
-
-1. **Brief Reconciliation** - accept a follow-up client reply, propose updates to affected requirements, preserve earlier evidence and let the user approve or reject each change.
-2. **Ambiguity Explorer** - offer two or three hypothetical interpretations of selected unclear requirements, explain scope implications and suggest a focused client question.
-3. **Scenario Stress Test** - suggest a small set of relevant edge cases, turn them into questions about unresolved rules and allow dismissal without adding them to confirmed scope.
-
 ## Repository map
 
 ```text
@@ -241,6 +229,8 @@ backend/
   main.py              API, provider integration and static frontend routes
   engine.py            Evidence checks, decision slots and brief assembly
   review.py            Human review actions and recomposition
+  ambiguity.py         Interpretation prompt and response schema
+  scenarios.py         Stress-test prompt and response schema
   limits.py            Local operational usage protection
   redis_limits.py      Shared Upstash usage protection
   tests/               Regression tests, fixtures and local QA harness

@@ -1,11 +1,13 @@
 import {useState} from 'react';
+import type {ReactNode} from 'react';
 import {Check,HelpCircle,Plus,ArrowUpRight,RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {LABELS} from './review';
 import type {Item,Action} from './review';
 
-export function ReviewCards({items,filter,active,onSource,onAction,disabled,legacy}:{items:Item[];filter:string;active:string|undefined;onSource:(i:Item)=>void;onAction:(i:Item,action:Action|null)=>void;disabled:boolean;legacy:boolean}){
+export function ReviewCards({items,filter,active,onSource,onAction,disabled,legacy,renderExplorer}:{items:Item[];filter:string;active:string|undefined;onSource:(i:Item)=>void;onAction:(i:Item,action:Action|null)=>void;disabled:boolean;legacy:boolean;renderExplorer?:(item:Item)=>ReactNode}){
  const [expanded,setExpanded]=useState(false);
+ const [exploring,setExploring]=useState<string|null>(null);
  const matches=items.filter(i=>filter==='Dismissed'?i.included===false:i.included!==false&&(filter==='All'||i.status===filter));
  const known=matches.filter(i=>i.status!=='Missing');
  const missing=matches.filter(i=>i.status==='Missing');
@@ -20,7 +22,12 @@ export function ReviewCards({items,filter,active,onSource,onAction,disabled,lega
       {item.status==='Confirmed'?<Button variant="outline" size="sm" disabled={disabled} onClick={()=>onAction(item,'uncertain')}>Needs clarification</Button>:<Button variant="outline" size="sm" disabled={disabled} onClick={()=>onAction(item,'confirm')}>Confirm after review</Button>}
       <Button variant="outline" size="sm" disabled={disabled} onClick={()=>onAction(item,'omit')}>Omit from draft</Button>
     </>}
-  </>:<small>Run a new review to enable review decisions for this older saved draft.</small>}</div>
+  </>:<small>Run a new review to enable review decisions for this older saved draft.</small>}
+  {renderExplorer&&item.status==='Unclear'&&item.quote&&item.included!==false&&
+   <Button variant="outline" size="sm" disabled={disabled} data-explore-control aria-expanded={exploring===item.id} aria-controls={exploring===item.id?`explorer-${item.id}`:undefined} onClick={()=>setExploring(exploring===item.id?null:item.id)}>
+    {exploring===item.id?'Close Ambiguity Explorer':'Explore interpretations'}
+   </Button>}</div>
+  {renderExplorer&&exploring===item.id&&item.status==='Unclear'&&item.quote&&item.included!==false&&<div id={`explorer-${item.id}`}>{renderExplorer(item)}</div>}
  </article>}
  return <div className="cards" tabIndex={0} role="region" aria-label="Review items">
   {known.map(card)}

@@ -17,7 +17,7 @@ function retryTime(header:string|null):number{
  const date=/^[A-Za-z]{3}, /.test(header)?Date.parse(header):NaN;
  return Number.isFinite(date)?Math.max(0,date):0;
 }
-export async function requestReview(path:string,body:unknown,timeout:number,fetcher:typeof fetch=fetch):Promise<Review>{
+async function requestJson<T>(path:string,body:unknown,timeout:number,validate:(data:unknown)=>data is T,fetcher:typeof fetch):Promise<T>{
  try{
   const response=await fetcher(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
   const retryable=response.headers.get('X-Review-Retryable')==='false'?false:response.ok||response.status===408||response.status===429||response.status>=500;
@@ -27,15 +27,32 @@ export async function requestReview(path:string,body:unknown,timeout:number,fetc
   }
   if(!response.ok){
    const detail=data&&typeof data==='object'&&'detail' in data?(data as {detail:unknown}).detail:null;
-   throw fail(typeof detail==='string'?detail:response.status===422?(path==='/api/analyze'?'Paste a request between 10 and 12,000 characters.':'This review decision could not be applied. Check the item and try again.'):'Review unavailable. Please try again later.');
+   throw fail(typeof detail==='string'?detail:response.status===422?(path==='/api/analyze'?'Paste a request between 10 and 12,000 characters.':path==='/api/explore-ambiguity'?'This requirement could not be explored. Refresh the review and try again.':'This review decision could not be applied. Check the item and try again.'):'Review unavailable. Please try again later.');
   }
-  if(!isReview(data)||typeof body!=='object'||body===null||!('source' in body)||data.source!==(body as {source:unknown}).source)throw fail('BriefReady received an invalid review. Please try again.');
+  if(!validate(data))throw fail(path==='/api/explore-ambiguity'?'BriefReady received invalid interpretations. Please try again.':'BriefReady received an invalid review. Please try again.');
   return data;
  }catch(error){
   if(error instanceof Error&&['TimeoutError','AbortError'].includes(error.name))throw new ReviewError('The review timed out. Please try again.',true,0,'timeout');
   if(error instanceof TypeError)throw new ReviewError('Cannot reach BriefReady. Check your connection and try again.',true,0,'connection');
   throw error;
  }
+}
+
+export function requestReview(path:string,body:unknown,timeout:number,fetcher:typeof fetch=fetch):Promise<Review>{
+ return requestJson(path,body,timeout,(data):data is Review=>isReview(data)&&typeof body==='object'&&body!==null&&'source' in body&&data.source===body.source,fetcher);
+}
+
+export type AmbiguityResult = {alternatives:{interpretation:string;scope_impact:string}[];question:string};
+
+function isAmbiguityResult(value:unknown):value is AmbiguityResult {
+ const result=value as Partial<AmbiguityResult>|null;
+ return !!result&&typeof result.question==='string'&&/^[^?\r\n]+\?$/.test(result.question)&&
+  Array.isArray(result.alternatives)&&[0,2,3].includes(result.alternatives.length)&&
+  result.alternatives.every(item=>item&&typeof item.interpretation==='string'&&typeof item.scope_impact==='string');
+}
+
+export function requestAmbiguity(body:unknown):Promise<AmbiguityResult>{
+ return requestJson('/api/explore-ambiguity',body,110000,isAmbiguityResult,fetch);
 }
 
 // Allow serverless startup plus bounded usage checks; composition makes no AI call.

@@ -48,7 +48,7 @@ def test_function_bundle_serves_pages_and_assets_without_frontend_source(tmp_pat
     source=ROOT/'frontend/dist'
     if not (source/'index.html').exists(): pytest.skip('Build the frontend before testing its runtime bundle.')
     backend=tmp_path/'backend'; backend.mkdir()
-    for name in ['__init__.py','main.py','engine.py','review.py','limits.py','redis_limits.py','production.py','security.py']:
+    for name in ['__init__.py','main.py','engine.py','review.py','ambiguity.py','limits.py','redis_limits.py','production.py','security.py']:
         shutil.copyfile(ROOT/'backend'/name,backend/name)
     shutil.copytree(source,backend/'web')
     code='''

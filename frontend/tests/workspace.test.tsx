@@ -115,3 +115,34 @@ test('saving a reconciled source clears the unsaved-work indicator',async()=>{
  fireEvent.click(screen.getByRole('button',{name:'Save on this browser'}));
  assert.equal(screen.queryByText('Unsaved changes · save on this browser or download to keep them.'),null);
 });
+
+test('ambiguity retry and adding a question preserve review labels and manual question edits',async()=>{
+ const unclear={...item,status:'Unclear'};
+ const question='Should enquiries be emailed or stored for review?';
+ let attempts=0;
+ mount((path,body)=>{
+  if(path==='/api/analyze')return Response.json({...review,items:[unclear]});
+  assert.equal(path,'/api/explore-ambiguity');
+  assert.equal(body.item_id,item.id);
+  if(++attempts===1)return Response.json({detail:'Temporary AI outage'},{status:503});
+  return Response.json({question,alternatives:[
+   {interpretation:'Email enquiries',scope_impact:'Send each entry to the team.'},
+   {interpretation:'Review enquiries online',scope_impact:'Add a dashboard for the team.'},
+  ]});
+ });
+ await firstReview();
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ fireEvent.change(screen.getByRole('textbox',{name:/questions/i}),{target:{value:'1. My existing client question?'}});
+ fireEvent.click(screen.getByRole('tab',{name:/^Review/i}));
+ fireEvent.click(screen.getByRole('button',{name:'Explore interpretations'}));
+ fireEvent.click(screen.getByRole('button',{name:'Generate interpretations'}));
+ await screen.findByRole('alert');
+ fireEvent.click(screen.getByRole('button',{name:'Retry exploration'}));
+ await screen.findByText('Hypothetical interpretations');
+ fireEvent.click(screen.getByRole('button',{name:'Add to client questions'}));
+ assert.equal((screen.getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
+ assert.ok(screen.getByRole('button',{name:'Confirm after review'}));
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ assert.equal((screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value,'1. My existing client question?\n\n2. '+question);
+ assert.equal(attempts,2);
+});

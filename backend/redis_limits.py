@@ -130,7 +130,7 @@ class UpstashLedger:
 
     def request(self,address,route):
         day,client=self.identity(address)
-        limit=self.policy.analyze_minute if route=='analyze' else self.policy.compose_minute
+        limit=self.policy.compose_minute if route=='compose' else self.policy.analyze_minute
         result=self.command('EVAL',REQUEST_SCRIPT,1,self.prefix+f'request:{client}:{route}',day,limit,secrets.token_hex(16))
         if result==429:
             raise HTTPException(429,'Too many requests. Wait a minute, then retry.',headers={'Retry-After':'60'})

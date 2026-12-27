@@ -106,7 +106,7 @@ class Ledger:
 
     def request(self, address, route):
         now=self.clock(); client=self.client(address,now)
-        limit=self.policy.analyze_minute if route=='analyze' else self.policy.compose_minute
+        limit=self.policy.compose_minute if route=='compose' else self.policy.analyze_minute
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM requests WHERE stamp<=?',(now-60,))

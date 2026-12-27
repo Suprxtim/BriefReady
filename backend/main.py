@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .engine import Extraction, local_extract, validate
 from .review import ReviewAction, compose
+from .ambiguity import AmbiguityResult, PROMPT as AMBIGUITY_PROMPT
 from .limits import enforce_request, get_ledger, reserve_attempt, finish_attempt
 from .production import validate_production, allowed_hosts
 from .security import SECURITY_HEADERS, client_ip
@@ -43,7 +44,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.middleware('http')
 async def protections(request: Request, call_next):
-    if request.url.path in ['/api/analyze','/api/compose']:
+    if request.url.path in ['/api/analyze','/api/compose','/api/explore-ambiguity']:
         origin=request.headers.get('origin')
         if request.headers.get('sec-fetch-site')=='cross-site' or (origin and origin!=f'{request.url.scheme}://{request.headers.get("host","")}'):
             return JSONResponse({'detail':'Open BriefReady directly to review this request.'},status_code=403)
@@ -51,11 +52,12 @@ async def protections(request: Request, call_next):
         body = bytearray()
         async for chunk in request.stream():
             body.extend(chunk)
-            limit=196608 if request.url.path=='/api/compose' else 65536
+            limit=65536 if request.url.path=='/api/analyze' else 196608
             if len(body) > limit: return JSONResponse({'detail': 'Request is too large.'}, status_code=413)
         request._body = bytes(body)
         try:
-            await asyncio.wait_for(run_in_threadpool(enforce_request,client_ip(request),request.url.path.rsplit('/',1)[1]), timeout=USAGE_CHECK_TIMEOUT)
+            route = request.url.path.rsplit('/', 1)[1]
+            await asyncio.wait_for(run_in_threadpool(enforce_request,client_ip(request),route), timeout=USAGE_CHECK_TIMEOUT)
         except TimeoutError:
             return JSONResponse({'detail':'Usage checks took too long. Your draft has not changed. Please retry shortly.'},status_code=503,headers={'Retry-After':'5','X-Review-Error':'usage_timeout'})
         except HTTPException as exc:
@@ -147,6 +149,10 @@ def ai_failure(code: str, attempt: int, status: int | None = None) -> HTTPExcept
     return HTTPException(503, message, headers=headers)
 
 async def gemini(source: str) -> Extraction:
+    return await generate_structured(PROMPT, {'project_request': source}, Extraction)
+
+
+async def generate_structured[Result: BaseModel](prompt: str, context: dict, result_model: type[Result]) -> Result:
     key = os.environ['GEMINI_API_KEY']
     model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
     if not re.fullmatch(r'[a-zA-Z0-9._-]+', model): raise ai_failure('ai_configuration', 0)
@@ -154,10 +160,10 @@ async def gemini(source: str) -> Extraction:
     # grammar state explosion. The wire schema only constrains structure/types.
     def wire_schema(value):
         if isinstance(value, dict):
-            return {k: wire_schema(v) for k,v in value.items() if k not in {'maxLength','minLength','maxItems','minItems','title'}}
+            return {k: wire_schema(v) for k,v in value.items() if k not in {'maxLength','minLength','maxItems','minItems','pattern','title'}}
         if isinstance(value, list): return [wire_schema(v) for v in value]
         return value
-    payload = {'systemInstruction': {'parts': [{'text': PROMPT}]}, 'contents': [{'role': 'user', 'parts': [{'text': json.dumps({'project_request': source}, ensure_ascii=False)}]}], 'generationConfig': {'temperature': 0, 'candidateCount':1,'maxOutputTokens':get_ledger().policy.output_tokens,'responseMimeType': 'application/json', 'responseJsonSchema': wire_schema(Extraction.model_json_schema())}}
+    payload = {'systemInstruction': {'parts': [{'text': prompt}]}, 'contents': [{'role': 'user', 'parts': [{'text': json.dumps(context, ensure_ascii=False)}]}], 'generationConfig': {'temperature': 0, 'candidateCount':1,'maxOutputTokens':get_ledger().policy.output_tokens,'responseMimeType': 'application/json', 'responseJsonSchema': wire_schema(result_model.model_json_schema())}}
     async with httpx.AsyncClient(timeout=35) as client:
         for attempt in range(2):
             reservation=await asyncio.to_thread(reserve_attempt,client_address.get(),payload)
@@ -178,7 +184,7 @@ async def gemini(source: str) -> Extraction:
                     raise ai_failure('ai_blocked', attempt+1)
                 if reason not in {None, 'STOP'}: raise ValueError('Incomplete response')
                 raw = ''.join(p.get('text', '') for p in candidate['content']['parts'] if not p.get('thought'))
-                return Extraction.model_validate_json(raw)
+                return result_model.model_validate_json(raw)
             except httpx.HTTPStatusError as exc:
                 status=exc.response.status_code
                 code='ai_quota' if status==429 else 'ai_configuration' if status<500 else 'ai_unavailable'
@@ -224,6 +230,37 @@ def recompose(request: ComposeRequest):
         return compose(request.source,request.extraction,request.actions,request.provider)
     except ValueError as exc:
         raise HTTPException(422,str(exc)) from None
+
+
+class ExploreRequest(ComposeRequest):
+    item_id: str = Field(pattern=r'^[a-f0-9]{12}$')
+
+
+@app.post('/api/explore-ambiguity', response_model=AmbiguityResult)
+async def explore_ambiguity(request: ExploreRequest, http: Request):
+    review = recompose(request)
+    item = next((item for item in review['items'] if item['id'] == request.item_id), None)
+    if not item or item['status'] != 'Unclear' or not item['quote'] or not item.get('included', True):
+        raise HTTPException(422, 'Select an unclear requirement with source evidence.')
+    if re.fullmatch(r'\s*(?:t[.]?b[.]?d[.]?|t[.]?b[.]?c[.]?|to be (?:decided|determined|confirmed)|not yet decided|not sure|\?+)[.!]?\s*', item['quote'], re.I):
+        return AmbiguityResult(alternatives=[], question='What requirement should replace this placeholder?')
+    if not os.getenv('GEMINI_API_KEY'):
+        raise HTTPException(503, 'Ambiguity Explorer needs an AI connection.', headers={'X-Review-Retryable':'false'})
+    if gate.locked():
+        raise HTTPException(429, 'Reviewer is busy. Try again shortly.', headers={'Retry-After':'5'})
+    async with gate:
+        token = client_address.set(client_ip(http))
+        try:
+            return await generate_structured(AMBIGUITY_PROMPT, {
+                'project_request': request.source,
+                'selected_quote': item['quote'],
+                'category': item['slot'],
+                'review_reason': item['reason'],
+                'dismissed_quotes': [entry['quote'] for entry in review['items'] if entry['quote'] and not entry.get('included', True)],
+            }, AmbiguityResult)
+        finally:
+            client_address.reset(token)
+
 
 bundled = Path(__file__).resolve().parent / 'web'
 dist = bundled if (bundled/'index.html').is_file() else Path(__file__).resolve().parent.parent / 'frontend' / 'dist'

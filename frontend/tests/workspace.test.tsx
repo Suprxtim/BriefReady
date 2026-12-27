@@ -10,8 +10,8 @@ afterEach(()=>{cleanup();localStorage.clear()});
 const source='Build a contact form.';
 const item={id:'form',text:'Contact form',quote:'contact form',slot:'features',status:'Confirmed',reason:'Explicit request',start:8,end:20,kind:'requirement'};
 const review={source,items:[item],rejected:[],questions:[{id:'when',text:'When is delivery?',slot:'deadline'}],provider:'Gemini',notice:'Review required',brief:'# Generated brief',extraction:{items:[item]}};
-function mount(respond:(path:string,body:any)=>Response|Promise<Response>,entry='/workspace'){
- globalThis.fetch=async(path,options)=>String(path)==='/api/health'?Response.json({provider:'Gemini'}):respond(String(path),JSON.parse(String(options?.body)));
+function mount(respond:(path:string,body:any)=>Response|Promise<Response>,entry='/workspace',health=()=>Promise.resolve(Response.json({provider:'Gemini'}))){
+ globalThis.fetch=async(path,options)=>String(path)==='/api/health'?health():respond(String(path),JSON.parse(String(options?.body)));
  render(<RouterProvider router={createMemoryRouter([{path:'/workspace',element:<Workspace/>}],{initialEntries:[entry]})}/>);
 }
 async function firstReview(){
@@ -217,6 +217,22 @@ for(const tool of ['Ambiguity Explorer','Scenario Stress Test']){
   assert.equal((screen.getByLabelText('Editable project brief') as HTMLTextAreaElement).value,'My carefully edited brief');
  });
 }
+
+for(const [health,notice] of [
+ [Response.json({provider:'Gemini'}),'Analysed by AI. Avoid sensitive information.'],
+ [Response.json({provider:'Local review',local_allowed:true}),'Local mode keeps text on this server. No AI provider is called.'],
+ [new Response(null,{status:503}),'Review service unavailable. Try again shortly.'],
+] as const)test(`pending service check uses neutral copy before showing: ${notice}`,async()=>{
+ let resolveHealth!:(response:Response)=>void;
+ const pendingHealth=new Promise<Response>(resolve=>{resolveHealth=resolve});
+ mount(()=>{throw new Error('Opening the workspace must not start a review')},'/workspace?example=gym',()=>pendingHealth);
+ assert.ok(screen.getByText('Checking whether AI review is available.'));
+ assert.equal(screen.queryByText(/Local mode keeps text/),null);
+ assert.equal((screen.getByRole('textbox',{name:'CLIENT REQUEST'}) as HTMLTextAreaElement).value,GUIDED_REQUEST);
+ resolveHealth(health);
+ await screen.findByText(notice);
+ assert.equal(screen.queryByText('Checking whether AI review is available.'),null);
+});
 
 test('guided sample is opt-in and tools focus their destination',async()=>{
  const quote='Make class booking simple for visitors.';

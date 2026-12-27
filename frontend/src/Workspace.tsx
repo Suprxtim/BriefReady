@@ -23,6 +23,12 @@ import { BriefPreview } from './BriefPreview';
 import { LABELS, isDeliverable, mergeReview, questionText, exportDraft, remainingQuestions } from './review';
 import type { Item, Review, Draft, Action } from './review';
 type RetryTask={kind:'analyze';source:string}|{kind:'compose';source:string;item:Item;action:Action|null};
+const serviceCopy={
+ checking:{label:'Checking service…',notice:'Checking whether AI review is available.'},
+ ai:{label:'AI',notice:'Analysed by AI. Avoid sensitive information.'},
+ local:{label:'Local review',notice:'Local mode keeps text on this server. No AI provider is called.'},
+ unavailable:{label:'Service unavailable',notice:'Review service unavailable. Try again shortly.'},
+};
 const EXAMPLES = [
   {name:'The vague request', text:'Build a modern website for my gym with booking. Need it ASAP.'},
   {name:'A clearer scope', text:'Build a website with three pages: Home, About and Contact. Use React. I will supply all text and photos by 10 January 2027. Launch by 25 January 2027. Budget is INR 25,000. Include a contact form that emails enquiries to our team. Two revision rounds are included. No online payments.'},
@@ -47,7 +53,7 @@ export default function Workspace(){
  const [followUpSummary,setFollowUpSummary]=useState<FollowUpSummary|null>(null);
  const [tab,setTab]=useState('Review'); const [filter,setFilter]=useState('All'); const [active,setActive]=useState<Item|null>(null);
  const [exploring,setExploring]=useState<string|null>(null);
- const [provider,setProvider]=useState('Checking service…'); const [saved,setSaved]=useState(false); const [excluded,setExcluded]=useState<string[]>([]);
+ const [service,setService]=useState<keyof typeof serviceCopy>('checking'); const [saved,setSaved]=useState(false); const [excluded,setExcluded]=useState<string[]>([]);
  const [recovery,setRecovery]=useState<{error:ReviewError;task:RetryTask}|null>(null);
  const [now,setNow]=useState(Date.now);
  const retryWait=Math.max(0,Math.ceil(((recovery?.error.retryAt||0)-now)/1000));
@@ -90,7 +96,12 @@ export default function Workspace(){
   const timer=setInterval(()=>{const time=Date.now();setNow(time);if(time>=recovery.error.retryAt)clearInterval(timer)},1000);
   return()=>clearInterval(timer);
  },[recovery]);
- useEffect(()=>{fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(d=>setProvider(d.provider)).catch(()=>setProvider('Service unavailable'));try{setSaved(!!localStorage.getItem(STORAGE_KEY))}catch{/* storage may be disabled */}},[]);
+ useEffect(()=>{
+  fetch('/api/health').then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+   setService(data?.provider==='Gemini'?'ai':data?.provider==='Local review'&&data.local_allowed!==false?'local':'unavailable');
+  }).catch(()=>setService('unavailable'));
+  try{setSaved(!!localStorage.getItem(STORAGE_KEY))}catch{/* storage may be disabled */}
+ },[]);
  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),3500);return()=>clearTimeout(t)},[toast]);
  function reportFailure(err:unknown,task:RetryTask){
   const failure=err instanceof ReviewError?err:new ReviewError('BriefReady could not complete this action. Please try again.');
@@ -136,11 +147,11 @@ export default function Workspace(){
  const counts=(s:string)=>draft?.review.items.filter(i=>i.included!==false&&i.status===s).length||0;
  const sampleLoaded=source===GUIDED_REQUEST;
  const analysisError=recovery?.task.kind==='analyze'?recovery.error:null;
- const fallbackAvailable=sampleLoaded&&(provider==='Service unavailable'||provider==='Local review'||!!analysisError&&(
+ const fallbackAvailable=sampleLoaded&&(service==='unavailable'||service==='local'||!!analysisError&&(
   analysisError.status===429||analysisError.status===408||(analysisError.status??0)>=500||['connection','timeout'].includes(analysisError.code)
  ));
  function openExampleResults(){setShowExampleResults(true);focusWorkspaceTarget('gym-example-results')}
- const canExploreAI=!!draft?.review.extraction&&provider==='Gemini';
+ const canExploreAI=!!draft?.review.extraction&&service==='ai';
  const hasUnclearEvidence=draft?.review.items.some(canExploreItem);
  const checklist=draft?.review.items.filter(i=>isDeliverable(i)&&!excluded.includes(i.id))||[];
  return <div className="workspace-page">
@@ -148,7 +159,7 @@ export default function Workspace(){
  <main className="workspace-main" tabIndex={-1}>
  <div className="workspace-heading"><div><Badge variant="outline" className="workspace-eyebrow"><span/>YOUR BRIEFING DESK</Badge><h1>A clearer starting point.</h1><p>Bring the request. Leave with the right questions.</p></div><div className="workspace-journey"><span className="current"><i>01</i>Paste</span><ChevronRight size={13}/><span className={draft?'current':''}><i>02</i>Review</span><ChevronRight size={13}/><span><i>03</i>Share</span></div></div>
  <section className="workspace" id="workspace" tabIndex={-1}><div className="section-heading"><div><span className="step">01</span><h2>Start with the original request</h2></div><span className="muted">A message. An email. A starting point.</span></div>
- <form onSubmit={analyze} className="input-panel"><div className="input-toolbar"><label htmlFor="request"><FileText size={17}/> CLIENT REQUEST</label><span className="service"><span className={`dot ${provider==='Gemini'?'green':'amber'}`}/>{provider==='Gemini'?'AI':provider}</span></div><Textarea className="request-input min-h-[180px] max-h-[360px] resize-y rounded-none border-0 shadow-none focus-visible:ring-0" id="request" value={source} onChange={e=>{setSource(e.target.value);setShowExampleResults(false)}} maxLength={12000} placeholder={'Paste your client’s request here…\n\n“Hey! We need a modern website for our gym with booking and online payments. Can you get it done ASAP?”'} required minLength={10}/><div className="input-bottom"><span><LockKeyhole size={13}/> {provider==='Gemini'?'Analysed by AI. Avoid sensitive information.':'Local mode keeps text on this server; no AI provider is called.'}</span><span>{source.length.toLocaleString()} / 12,000</span></div>{sampleLoaded&&<p className="sample-context">Sample gym project. Review it, then load its matching reply in Brief Reconciliation.</p>}<div className="input-actions"><div className="examples"><span>TRY AN EXAMPLE</span><WorkspaceButton type="button" disabled={busy||reviewBusy||sampleLoaded} onClick={()=>{setSource(GUIDED_REQUEST);focusWorkspaceTarget('request')}}>Load gym sample</WorkspaceButton>{EXAMPLES.map((ex,i)=><WorkspaceButton type="button" key={ex.name} onClick={()=>{setSource(ex.text);setShowExampleResults(false)}} disabled={busy||reviewBusy}>{i===0?<Sparkles size={13}/>:<Plus size={13}/>} {ex.name}</WorkspaceButton>)}</div><WorkspaceButton className="primary" type="submit" disabled={busy||reviewBusy||analysisCoolingDown||source.trim().length<10}>{busy?<LoaderCircle className="spin" size={17}/>:<Sparkles size={17}/>} {busy?'Reviewing evidence…':sampleLoaded?'Review sample':'Review request'}{!busy&&<ArrowRight size={17}/>}</WorkspaceButton></div></form>
+ <form onSubmit={analyze} className="input-panel"><div className="input-toolbar"><label htmlFor="request"><FileText size={17}/> CLIENT REQUEST</label><span className="service" role="status"><span className={`dot ${service==='ai'?'green':'amber'}`}/>{serviceCopy[service].label}</span></div><Textarea className="request-input min-h-[180px] max-h-[360px] resize-y rounded-none border-0 shadow-none focus-visible:ring-0" id="request" value={source} onChange={e=>{setSource(e.target.value);setShowExampleResults(false)}} maxLength={12000} placeholder={'Paste your client’s request here…\n\n“Hey! We need a modern website for our gym with booking and online payments. Can you get it done ASAP?”'} required minLength={10}/><div className="input-bottom"><span><LockKeyhole size={13}/> {serviceCopy[service].notice}</span><span>{source.length.toLocaleString()} / 12,000</span></div>{sampleLoaded&&<p className="sample-context">Sample gym project. Review it, then load its matching reply in Brief Reconciliation.</p>}<div className="input-actions"><div className="examples"><span>TRY AN EXAMPLE</span><WorkspaceButton type="button" disabled={busy||reviewBusy||sampleLoaded} onClick={()=>{setSource(GUIDED_REQUEST);focusWorkspaceTarget('request')}}>Load gym sample</WorkspaceButton>{EXAMPLES.map((ex,i)=><WorkspaceButton type="button" key={ex.name} onClick={()=>{setSource(ex.text);setShowExampleResults(false)}} disabled={busy||reviewBusy}>{i===0?<Sparkles size={13}/>:<Plus size={13}/>} {ex.name}</WorkspaceButton>)}</div><WorkspaceButton className="primary" type="submit" disabled={busy||reviewBusy||analysisCoolingDown||source.trim().length<10}>{busy?<LoaderCircle className="spin" size={17}/>:<Sparkles size={17}/>} {busy?'Reviewing evidence…':sampleLoaded?'Review sample':'Review request'}{!busy&&<ArrowRight size={17}/>}</WorkspaceButton></div></form>
  {busy&&<div className="analysis-progress" role="status"><LoaderCircle className="spin" size={15}/><span>Reading the request, checking exact quotes, and finding open decisions. Your current draft stays available below.</span></div>}
  {error&&<div className="error recovery-panel" role="alert" tabIndex={-1} ref={errorBox}>
   <div className="recovery-heading"><HelpCircle size={19}/><h3>{recovery?.task.kind==='compose'?'Review decision wasn’t updated':recovery?'Review couldn’t be completed':'Action couldn’t be completed'}</h3></div>

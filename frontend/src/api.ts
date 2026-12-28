@@ -18,6 +18,11 @@ function retryTime(header:string|null):number{
  const date=/^[A-Za-z]{3}, /.test(header)?Date.parse(header):NaN;
  return Number.isFinite(date)?Math.max(0,date):0;
 }
+const invalidRequestCopy:Record<string,string>={
+ '/api/analyze':'Paste a request between 10 and 12,000 characters.',
+ '/api/explore-ambiguity':'This requirement could not be explored. Refresh the review and try again.',
+ '/api/stress-test':'The Stress Test could not use this review. Review the original request again, then generate scenarios.',
+};
 async function requestJson<T>(path:string,body:unknown,timeout:number,validate:(data:unknown)=>data is T,fetcher:typeof fetch):Promise<T>{
  try{
   const response=await fetcher(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
@@ -28,7 +33,7 @@ async function requestJson<T>(path:string,body:unknown,timeout:number,validate:(
   }
   if(!response.ok){
    const detail=data&&typeof data==='object'&&'detail' in data?(data as {detail:unknown}).detail:null;
-   throw fail(typeof detail==='string'?detail:response.status===422?(path==='/api/analyze'?'Paste a request between 10 and 12,000 characters.':path==='/api/explore-ambiguity'?'This requirement could not be explored. Refresh the review and try again.':'This review decision could not be applied. Check the item and try again.'):'Review unavailable. Please try again later.');
+   throw fail(typeof detail==='string'?detail:response.status===422?(invalidRequestCopy[path]??'This review decision could not be applied. Check the item and try again.'):'Review unavailable. Please try again later.');
   }
   if(!validate(data))throw fail(path==='/api/explore-ambiguity'?'BriefReady received invalid interpretations. Please try again.':'BriefReady received an invalid review. Please try again.');
   return data;

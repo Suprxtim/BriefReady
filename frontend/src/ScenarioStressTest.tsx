@@ -1,7 +1,8 @@
-import {useEffect, useRef, useState} from 'react';
+import {useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {ClientQuestionActions} from './ClientQuestionActions';
 import {requestStressTest, ReviewError, type StressScenario} from './api';
+import {useRetryDelay} from './useRetryDelay';
 import type {Draft} from './review';
 
 export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions}:{
@@ -11,19 +12,12 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
  const [dismissed,setDismissed]=useState<string[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState<ReviewError|null>(null);
- const [now,setNow]=useState(Date.now);
  const pending=useRef(false);
- const waiting=!!error&&error.retryAt>now;
+ const retryLabel=useRetryDelay(error?.retryAt);
  const visible=scenarios?.filter(item=>!dismissed.includes(item.question));
 
- useEffect(()=>{
-  if(!error||error.retryAt<=Date.now())return;
-  const timer=setTimeout(()=>setNow(Date.now()),Math.max(0,error.retryAt-Date.now()));
-  return ()=>clearTimeout(timer);
- },[error]);
-
  async function generate(){
-  if(pending.current||disabled||(error&&error.retryAt>Date.now()))return;
+  if(pending.current||disabled||error?.retryable===false||(error&&error.retryAt>Date.now()))return;
   pending.current=true;
   setBusy(true);
   setError(null);
@@ -37,7 +31,6 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
    setScenarios(result.scenarios);
   }catch(failure){
    setError(failure instanceof ReviewError?failure:new ReviewError('Could not generate scenarios. Please try again.'));
-   setNow(Date.now());
   }finally{
    pending.current=false;
    setBusy(false);
@@ -47,9 +40,9 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
  return <section id="scenario-stress-test" className="reconciliation" aria-labelledby="stress-test-heading" aria-busy={busy} tabIndex={-1}>
   <h2 id="stress-test-heading">Scenario Stress Test</h2>
   <p>Find edge cases in your reviewed brief and ask the client how to handle them. Scenarios are hypothetical. Questions you add can be saved with your draft.</p>
-  <Button type="button" disabled={disabled||busy||waiting||error?.retryable===false} onClick={generate}>
-   {busy?'Checking scenarios…':waiting?'Retry available shortly':error?'Retry stress test':scenarios?'Generate new scenarios':'Generate scenarios'}
-  </Button>
+  {error?.retryable!==false&&<Button type="button" disabled={disabled||busy||!!retryLabel} onClick={generate}>
+   {busy?'Checking scenarios…':retryLabel??(error?'Retry stress test':scenarios?'Generate new scenarios':'Generate scenarios')}
+  </Button>}
   {busy&&<p role="status">Checking your reviewed requirements for edge cases.</p>}
   {error&&<p role="alert">{error.message}</p>}
   {visible&&<div aria-live="polite">

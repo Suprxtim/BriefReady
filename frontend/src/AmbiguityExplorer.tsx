@@ -1,7 +1,8 @@
-import {useEffect, useState} from 'react';
+import {useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {requestAmbiguity, ReviewError, type AmbiguityResult} from './api';
 import {ClientQuestionActions} from './ClientQuestionActions';
+import {useRetryDelay} from './useRetryDelay';
 import type {Draft, Item} from './review';
 
 export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuestions}:{
@@ -10,17 +11,12 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
  const [result,setResult]=useState<AmbiguityResult|null>(null);
  const [error,setError]=useState<ReviewError|null>(null);
  const [busy,setBusy]=useState(false);
- const [now,setNow]=useState(Date.now);
- const waiting=!!error&&error.retryAt>now;
-
- useEffect(()=>{
-  if(!error||error.retryAt<=Date.now())return;
-  const timer=setTimeout(()=>setNow(Date.now()),error.retryAt-Date.now());
-  return ()=>clearTimeout(timer);
- },[error]);
+ const pending=useRef(false);
+ const retryLabel=useRetryDelay(error?.retryAt);
 
  async function explore(){
-  if(busy||disabled||(error&&error.retryAt>Date.now()))return;
+  if(pending.current||disabled||error?.retryable===false||(error&&error.retryAt>Date.now()))return;
+  pending.current=true;
   setBusy(true);
   setError(null);
   try{
@@ -33,16 +29,16 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
    }));
   }catch(error){
    setError(error instanceof ReviewError?error:new ReviewError('Could not explore this requirement. Please try again.'));
-   setNow(Date.now());
   }finally{
+   pending.current=false;
    setBusy(false);
   }
  }
 
  return <section className="ambiguity-panel" aria-label={`Ambiguity Explorer for ${item.text}`} aria-busy={busy}>
   <p>Consider possible meanings before asking the client what they intend.</p>
-  {!result&&(!error||error.retryable)&&<Button type="button" size="sm" variant="outline" data-explore-generation disabled={disabled||busy||waiting} onClick={explore}>
-   {busy?'Exploring…':waiting?'Retry available shortly':error?'Retry exploration':'Generate interpretations'}
+  {!result&&(!error||error.retryable)&&<Button type="button" size="sm" variant="outline" data-explore-generation disabled={disabled||busy||!!retryLabel} onClick={explore}>
+   {busy?'Exploring…':retryLabel??(error?'Retry exploration':'Generate interpretations')}
   </Button>}
   {busy&&<span role="status">Exploring this requirement.</span>}
   {error&&<p role="alert">{error.message}</p>}

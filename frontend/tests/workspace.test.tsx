@@ -128,7 +128,7 @@ test('ambiguity retry and adding a question preserve review labels and manual qu
   if(path==='/api/analyze')return Response.json({...review,items:[unclear]});
   assert.equal(path,'/api/explore-ambiguity');
   assert.equal(body.item_id,item.id);
-  if(++attempts===1)return Response.json({detail:'Temporary AI outage'},{status:503});
+  if(++attempts===1)return Response.json({detail:'Temporary AI outage'},{status:503,headers:{'Retry-After':'1'}});
   return Response.json({question,alternatives:[
    {interpretation:'Email enquiries',scope_impact:'Send each entry to the team.'},
    {interpretation:'Review enquiries online',scope_impact:'Add a dashboard for the team.'},
@@ -141,7 +141,8 @@ test('ambiguity retry and adding a question preserve review labels and manual qu
  fireEvent.click(screen.getByRole('button',{name:'Explore interpretations'}));
  fireEvent.click(screen.getByRole('button',{name:'Generate interpretations'}));
  await screen.findByRole('alert');
- fireEvent.click(screen.getByRole('button',{name:'Retry exploration'}));
+ assert.equal((screen.getByRole('button',{name:/Retry in \d+s/}) as HTMLButtonElement).disabled,true);
+ fireEvent.click(await screen.findByRole('button',{name:'Retry exploration'},{timeout:3000}));
  await screen.findByText('Hypothetical interpretations');
  fireEvent.click(screen.getByRole('button',{name:'Add to client questions'}));
  assert.equal((screen.getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
@@ -159,7 +160,8 @@ test('scenario retry, question addition and dismissal leave the review intact',a
   if(path==='/api/analyze')return Response.json(review);
   assert.equal(path,'/api/stress-test');
   assert.equal(body.source,source);
-  if(++calls===1)return Response.json({detail:'AI temporarily unavailable'},{status:503});
+  if(++calls===1)return Response.json({detail:'AI temporarily unavailable'},{status:503,headers:{'Retry-After':'1'}});
+  if(calls===3)return Response.json({detail:'Daily allowance reached'},{status:429,headers:{'Retry-After':'3600'}});
   return Response.json({scenarios:[
    {requirement_id:item.id,situation:'Two clients request the last spot.',question},
    {requirement_id:item.id,situation:'A client cancels a reservation.',question:'How much cancellation notice is required?'},
@@ -170,18 +172,23 @@ test('scenario retry, question addition and dismissal leave the review intact',a
  const panel=screen.getByRole('region',{name:'Scenario Stress Test'});
  fireEvent.click(within(panel).getByRole('button',{name:'Generate scenarios'}));
  await within(panel).findByRole('alert');
- fireEvent.click(within(panel).getByRole('button',{name:'Retry stress test'}));
+ assert.equal((within(panel).getByRole('button',{name:/Retry in \d+s/}) as HTMLButtonElement).disabled,true);
+ fireEvent.click(await within(panel).findByRole('button',{name:'Retry stress test'},{timeout:3000}));
  await within(panel).findByText(question);
  fireEvent.click(within(panel).getByRole('button',{name:/Dismiss scenario: A client cancels/}));
  assert.equal(within(panel).queryByText('How much cancellation notice is required?'),null);
  fireEvent.click(within(panel).getByRole('button',{name:'Add to client questions'}));
  assert.equal((within(panel).getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
+ fireEvent.click(within(panel).getByRole('button',{name:'Generate new scenarios'}));
+ await within(panel).findByRole('alert');
+ assert.equal((within(panel).getByRole('button',{name:/Retry after /}) as HTMLButtonElement).disabled,true);
+ assert.ok(within(panel).getByText(question));
  fireEvent.click(screen.getByRole('tab',{name:/^Review/}));
  assert.ok(screen.getByRole('button',{name:'Needs clarification'}));
  fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
  const questions=screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement;
  assert.equal(questions.value,'1. When is delivery?\n\n2. '+question);
- assert.equal(calls,2);
+ assert.equal(calls,3);
 });
 
 
@@ -273,6 +280,14 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  },'/workspace?example=guided');
  assert.equal((screen.getByRole('textbox',{name:'CLIENT REQUEST'}) as HTMLTextAreaElement).value,GUIDED_REQUEST);
  assert.equal(calls,0);
+ const viewSample=screen.getByRole('button',{name:'View sample results'});
+ fireEvent.click(viewSample);
+ const sample=screen.getByRole('region',{name:'Sample review results'});
+ await waitFor(()=>assert.ok(document.activeElement===sample));
+ assert.equal(calls,0);
+ fireEvent.click(within(sample).getByRole('button',{name:'Close example results'}));
+ await waitFor(()=>assert.ok(document.activeElement===viewSample));
+ assert.equal(viewSample.getAttribute('aria-expanded'),'false');
  fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
  fireEvent.click(await screen.findByRole('tab',{name:'Refine'}));
  await screen.findByRole('navigation',{name:'Review tools'});
@@ -312,7 +327,7 @@ for(const status of [429,503])test(`recorded gym results are available after HTT
  fireEvent.click(screen.getByRole('button',{name:'Load sample request'}));
  fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
  await screen.findByRole('alert');
- fireEvent.click(screen.getByRole('button',{name:'View example results'}));
+ fireEvent.click(screen.getByRole('button',{name:'View sample results'}));
  const example=screen.getByRole('region',{name:'Sample review results'});
  assert.ok(within(example).getByText('Brief Reconciliation'));
  assert.ok(within(example).getByText('Launch by 27 February 2027.',{selector:'dd'}));
@@ -321,6 +336,6 @@ for(const status of [429,503])test(`recorded gym results are available after HTT
  assert.ok(screen.getByRole('region',{name:'Your request, made clearer'}));
  fireEvent.change(screen.getByRole('textbox',{name:'CLIENT REQUEST'}),{target:{value:GUIDED_REQUEST+' Add invoices.'}});
  assert.equal(screen.queryByRole('region',{name:'Sample review results'}),null);
- assert.equal(screen.queryByRole('button',{name:'View example results'}),null);
+ assert.equal(screen.queryByRole('button',{name:'View sample results'}),null);
  assert.equal(calls,2);
 });

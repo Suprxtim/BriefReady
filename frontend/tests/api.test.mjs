@@ -8,6 +8,13 @@ test('non-JSON responses and malformed successful reviews fail clearly',async()=
  await assert.rejects(requestReview('/api/analyze',{},1000,async()=>new Response('<html>Bad gateway</html>',{status:502})),/server could not complete/);
  await assert.rejects(requestReview('/api/analyze',{},1000,async()=>Response.json({items:[]})),/invalid review/);
 });
+test('a Stress Test validation failure explains how to generate scenarios again',async()=>{
+ await assert.rejects(requestReview('/api/stress-test',{},1000,async()=>Response.json({detail:[]},{status:422})),error=>{
+  assert.match(error.message,/Stress Test could not use this review/);
+  assert.equal(error.retryable,false);
+  return true;
+ });
+});
 test('disconnected and timeout requests give actionable errors without leaking input',async()=>{
  await assert.rejects(requestReview('/api/analyze',{},1000,async()=>{throw new TypeError('fetch failed')}),/Cannot reach BriefReady/);
  await assert.rejects(requestReview('/api/analyze',{},1000,async()=>{throw new DOMException('aborted','TimeoutError')}),/timed out/);

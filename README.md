@@ -39,7 +39,7 @@ BriefReady helps freelancers and small teams turn informal client requests into 
 | Brief and deliverables | Edit the brief, track checklist items, and copy or export your work as Markdown. |
 | Draft recovery | Save and restore a draft on the current browser. Failed AI requests preserve the open draft for retry. |
 
-The guided sample includes a matching client follow-up. When live AI is unavailable or the quota is reached, **View example results** opens a clearly labelled recorded walkthrough.
+The guided sample includes a matching client follow-up. **View sample results** opens a read-only recorded walkthrough without using an AI call.
 
 ## Architecture
 

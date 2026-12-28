@@ -1,5 +1,5 @@
 import {Link} from 'react-router-dom';
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {installScrollReveals} from './scrollReveal';
 import './scroll-reveal.css';
 import {ArrowRight,ArrowUpRight,Check,CheckCheck,ChevronRight,FileText,HelpCircle,Layers3,LockKeyhole,Menu,MessageSquare,Plus,Quote,ShieldCheck,Sparkles} from 'lucide-react';
@@ -45,12 +45,67 @@ function ReviewFeatures(){
  </section>;
 }
 
-function ProductPreview(){return <div className="hero-preview" aria-label="Illustrative preview of a reviewed project request">
- <div className="preview-grid" aria-hidden="true"/>
- <div className="request-note"><div><span className="note-avatar"><MessageSquare size={15}/></span><span>THE CLIENT MESSAGE<small>A familiar starting point</small></span><span className="note-dot"/></div><p>“Build a site for our design studio. Keep it minimal and include a contact form.”</p><span className="request-underline" aria-hidden="true"/></div>
- <Card className="sample-review"><div className="sample-review-header"><span className="mini-brand"><Layers3 size={15}/>BriefReady</span><Badge variant="secondary" className="sample-badge"><ShieldCheck size={11}/>Evidence first</Badge></div><CardContent className="sample-content"><div className="sample-title"><span>SAMPLE REVIEW</span><h3>A clearer starting point.</h3></div><div className="sample-row"><span className="sample-check"><Check size={14}/></span><div><strong>Contact form</strong><small>“include a contact form”</small></div><Badge className="sample-status confirmed-badge">Confirmed</Badge></div><div className="sample-row"><span className="sample-unclear"><HelpCircle size={14}/></span><div><strong>Define “minimal”</strong><small>Agree on a design direction.</small></div><Badge className="sample-status unclear-badge">Unclear</Badge></div><div className="sample-row"><span className="sample-missing"><Plus size={14}/></span><div><strong>Launch date</strong><small>The request doesn’t specify a deadline.</small></div><Badge className="sample-status missing-badge">Missing</Badge></div><div className="sample-next"><span><FileText size={15}/>Your next step</span><p>“What exact date do you need it live?”</p></div></CardContent></Card>
- <div className="preview-caption"><CheckCheck size={16}/>Less guessing. A better conversation.</div>
- </div>}
+const contactFormQuote = 'include a contact form';
+
+function ProductPreview() {
+ const preview = useRef<HTMLDivElement>(null);
+ const source = useRef<HTMLElement>(null);
+ const target = useRef<HTMLSpanElement>(null);
+ const [connection, setConnection] = useState('');
+
+ useEffect(() => {
+  const frame = preview.current;
+  const quote = source.current;
+  const check = target.current;
+  if (!frame || !quote || !check) return;
+
+  const updateConnection = () => {
+   const bounds = frame.getBoundingClientRect();
+   const start = quote.getBoundingClientRect();
+   const end = check.getBoundingClientRect();
+   const x = Math.round(start.left - bounds.left + 8);
+   const y = Math.round(start.bottom - bounds.top + 3);
+   const tipX = Math.round(end.left - bounds.left - 5);
+   const tipY = Math.round(end.top + end.height / 2 - bounds.top);
+   const gutter = 5;
+   setConnection(`M ${x} ${y}
+    C ${x - 14} ${y + 7}, ${gutter + 3} ${y + 13}, ${gutter} ${y + 38}
+    C ${gutter - 4} ${tipY - 38}, ${gutter + 4} ${tipY + 6}, ${tipX} ${tipY}
+    M ${tipX - 9} ${tipY - 5} Q ${tipX - 5} ${tipY - 3} ${tipX} ${tipY} L ${tipX - 8} ${tipY + 6}`);
+  };
+
+  updateConnection();
+  const observer = new ResizeObserver(updateConnection);
+  observer.observe(frame);
+  observer.observe(quote);
+  observer.observe(check);
+  return () => observer.disconnect();
+ }, []);
+
+ return <div ref={preview} className="hero-preview" aria-label="Illustrative preview of a reviewed project request">
+  <div className="preview-grid" aria-hidden="true"/>
+  <div className="request-note">
+   <div><span className="note-avatar"><MessageSquare size={15}/></span><span>THE CLIENT MESSAGE<small>A familiar starting point</small></span><span className="note-dot"/></div>
+   <p>“Build a site for our design studio. Keep it minimal and <mark ref={source} className="sample-evidence">{contactFormQuote}</mark>.”</p>
+  </div>
+  <Card className="sample-review">
+   <div className="sample-review-header"><span className="mini-brand"><Layers3 size={15}/>BriefReady</span><Badge variant="secondary" className="sample-badge"><ShieldCheck size={11}/>Evidence first</Badge></div>
+   <CardContent className="sample-content">
+    <div className="sample-title"><span>SAMPLE REVIEW</span><h3>A clearer starting point.</h3></div>
+    <div className="sample-row">
+     <span ref={target} className="sample-check"><Check size={14}/></span>
+     <div><strong>Contact form</strong><small>“<mark className="sample-evidence">{contactFormQuote}</mark>”</small></div>
+     <Badge className="sample-status confirmed-badge">Confirmed</Badge>
+    </div>
+    <div className="sample-row"><span className="sample-unclear"><HelpCircle size={14}/></span><div><strong>Define “minimal”</strong><small>Agree on a design direction.</small></div><Badge className="sample-status unclear-badge">Unclear</Badge></div>
+    <div className="sample-row"><span className="sample-missing"><Plus size={14}/></span><div><strong>Launch date</strong><small>The request doesn’t specify a deadline.</small></div><Badge className="sample-status missing-badge">Missing</Badge></div>
+    <div className="sample-next"><span><FileText size={15}/>Your next step</span><p>“What exact date do you need it live?”</p></div>
+   </CardContent>
+  </Card>
+  <svg className="hero-evidence-line" aria-hidden="true" focusable="false"><path d={connection}/></svg>
+  <div className="preview-caption"><CheckCheck size={16}/>Less guessing. A better conversation.</div>
+ </div>;
+}
 
 export default function LandingPage(){
  const landingRoot=useRef<HTMLDivElement>(null);

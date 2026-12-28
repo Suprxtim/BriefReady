@@ -46,3 +46,9 @@
 
 .similar-question { margin: .65rem 0; padding: .65rem .8rem; border: 1px solid #e7d9b8; border-radius: .5rem; background: #f7f0dc; color: #59451e; overflow-wrap: anywhere; }
 .similar-question blockquote { margin: .25rem 0 0; padding: 0; border: 0; }
+
+.refine-pane { padding: .85rem; }
+.refine-pane .workspace-tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.refine-pane .workspace-tools > button[aria-pressed=true] { background: #eaf1df; border-color: #a9bd93; }
+.refine-pane .reconciliation { margin: 0; min-width: 0; padding: clamp(.8rem, 2vw, 1.25rem); overflow-wrap: anywhere; }
+@media (max-width: 560px) { .refine-pane .workspace-tools { grid-template-columns: 1fr; } }

@@ -105,6 +105,8 @@ test('saving a reconciled source clears the unsaved-work indicator',async()=>{
   return Response.json({...review,source:body.source,items:[item,{...added,start:body.source.length-reply.length,end:body.source.length}],extraction:body.extraction});
  });
  await firstReview();
+ fireEvent.click(screen.getByRole('tab',{name:'Refine'}));
+ fireEvent.click(screen.getByRole('button',{name:/Update from a client reply/}));
  fireEvent.change(screen.getByLabelText('Client follow-up'),{target:{value:reply}});
  fireEvent.click(screen.getByRole('button',{name:'Review follow-up'}));
  await screen.findByRole('heading',{name:'Proposed changes'});
@@ -164,6 +166,7 @@ test('scenario retry, question addition and dismissal leave the review intact',a
   ]});
  });
  await firstReview();
+ fireEvent.click(screen.getByRole('tab',{name:'Refine'}));
  const panel=screen.getByRole('region',{name:'Scenario Stress Test'});
  fireEvent.click(within(panel).getByRole('button',{name:'Generate scenarios'}));
  await within(panel).findByRole('alert');
@@ -173,6 +176,7 @@ test('scenario retry, question addition and dismissal leave the review intact',a
  assert.equal(within(panel).queryByText('How much cancellation notice is required?'),null);
  fireEvent.click(within(panel).getByRole('button',{name:'Add to client questions'}));
  assert.equal((within(panel).getByRole('button',{name:'Question added'}) as HTMLButtonElement).disabled,true);
+ fireEvent.click(screen.getByRole('tab',{name:/^Review/}));
  assert.ok(screen.getByRole('button',{name:'Needs clarification'}));
  fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
  const questions=screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement;
@@ -203,7 +207,10 @@ for(const tool of ['Ambiguity Explorer','Scenario Stress Test']){
   if(ambiguity){
    fireEvent.click(screen.getByRole('button',{name:'Explore interpretations'}));
    fireEvent.click(screen.getByRole('button',{name:'Generate interpretations'}));
-  }else fireEvent.click(screen.getByRole('button',{name:'Generate scenarios'}));
+  }else{
+   fireEvent.click(screen.getByRole('tab',{name:'Refine'}));
+   fireEvent.click(screen.getByRole('button',{name:'Generate scenarios'}));
+  }
   await screen.findByText('Similar question already in your draft');
   assert.ok(screen.getByText(existing));
   assert.ok(screen.getByRole('button',{name:'View client questions'}));
@@ -246,14 +253,18 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  assert.equal((screen.getByRole('textbox',{name:'CLIENT REQUEST'}) as HTMLTextAreaElement).value,GUIDED_REQUEST);
  assert.equal(calls,0);
  fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ fireEvent.click(await screen.findByRole('tab',{name:'Refine'}));
  await screen.findByRole('navigation',{name:'Review tools'});
  fireEvent.click(await screen.findByRole('button',{name:/Explore unclear requirements/}));
  const panel=screen.getByRole('region',{name:`Ambiguity Explorer for ${quote}`});
  const explore=within(panel).getByRole('button',{name:'Generate interpretations'});
  await waitFor(()=>assert.ok(document.activeElement===explore,'Generation action should receive focus'));
  assert.equal(calls,1,'Opening Explorer should not spend AI allowance');
+ fireEvent.click(screen.getByRole('tab',{name:'Refine'}));
  fireEvent.click(screen.getByRole('button',{name:/Check edge cases/}));
  await waitFor(()=>assert.ok(document.activeElement===screen.getByRole('region',{name:'Scenario Stress Test'}),'Scenario panel should receive focus'));
+ assert.ok(within(screen.getByRole('tabpanel',{name:'Refine'})).getByRole('region',{name:'Scenario Stress Test'}));
+ assert.ok(screen.getByRole('region',{name:'Original source text'}));
  fireEvent.click(screen.getByRole('button',{name:/Update from a client reply/}));
  const field=screen.getByRole('textbox',{name:'Client follow-up'}) as HTMLTextAreaElement;
  await waitFor(()=>assert.ok(document.activeElement===field,'Follow-up input should receive focus'));
@@ -262,6 +273,9 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  assert.equal(calls,1);
  fireEvent.change(field,{target:{value:'My own reply'}});
  assert.equal((screen.getByRole('button',{name:'Load sample follow-up'}) as HTMLButtonElement).disabled,true);
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ fireEvent.click(screen.getByRole('tab',{name:'Refine'}));
+ assert.equal((screen.getByRole('textbox',{name:'Client follow-up'}) as HTMLTextAreaElement).value,'My own reply');
 });
 
 

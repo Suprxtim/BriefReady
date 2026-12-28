@@ -241,6 +241,27 @@ for(const [health,notice] of [
  assert.equal(screen.queryByText('Checking whether AI review is available.'),null);
 });
 
+test('workspace keyboard navigation reaches all four tabs and wraps at both ends',async()=>{
+ mount(()=>Response.json(review));
+ await firstReview();
+ let current=screen.getByRole('tab',{name:/^Review/});
+ current.focus();
+
+ for(const [key,name] of [
+  ['ArrowRight','Refine'], ['ArrowRight','Brief & checklist'], ['ArrowRight','Client questions'],
+  ['ArrowRight',/^Review/], ['ArrowLeft','Client questions'], ['ArrowLeft','Brief & checklist'],
+  ['Home',/^Review/], ['End','Client questions'],
+ ] as const){
+  fireEvent.keyDown(current,{key});
+  const next=screen.getByRole('tab',{name,selected:true});
+  assert.ok(document.activeElement===next,`Focus should move on ${key}`);
+  assert.equal(next.tabIndex,0);
+  assert.equal(current.tabIndex,-1);
+  assert.equal(screen.getByRole('tabpanel').getAttribute('aria-labelledby'),next.id);
+  current=next;
+ }
+});
+
 test('guided sample is opt-in and tools focus their destination',async()=>{
  const quote='Make class booking simple for visitors.';
  const start=GUIDED_REQUEST.indexOf(quote);

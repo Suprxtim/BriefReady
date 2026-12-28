@@ -79,6 +79,20 @@ export default function Workspace(){
   });
  }
  function focusResults(){focusWorkspaceTarget('review-results')}
+ function handleTabKeyDown(event:React.KeyboardEvent<HTMLButtonElement>,index:number){
+  const count=workspaceTabs.length;
+  let next:number;
+  switch(event.key){
+   case 'ArrowRight': next=(index+1)%count; break;
+   case 'ArrowLeft': next=(index+count-1)%count; break;
+   case 'Home': next=0; break;
+   case 'End': next=count-1; break;
+   default: return;
+  }
+  event.preventDefault();
+  setTab(workspaceTabs[next]);
+  document.getElementById(`tab-${next}`)?.focus();
+ }
  function viewQuestions(){setTab('Client questions');focusWorkspaceTarget('question-editor')}
  function viewBrief(){setTab('Brief & checklist');setPreview(true);focusWorkspaceTarget('tab-content')}
  function openRefineTool(tool:typeof refineTool){
@@ -186,7 +200,7 @@ export default function Workspace(){
  <ReviewSummary items={draft.review.items} selected={tab==='Review'?filter:''} onSelect={status=>{setTab('Review');setFilter(status)}}/>
  <div className="label-guide"><span><Check size={13}/><strong>Confirmed</strong> Explicitly stated</span><span><HelpCircle size={13}/><strong>Unclear</strong> Wording needs an answer</span><span><Plus size={13}/><strong>Missing</strong> Decision not stated</span></div><div className="review-notice"><ShieldCheck size={17}/><span>{draft.review.provider==='Local review'?<><strong>Local review mode.</strong> No AI is connected. All extracted wording needs human review; no requirements are automatically confirmed.</>:<><strong>Evidence checked. Human review required.</strong> Exact quotes prove where words came from, not whether the interpretation is correct.</>}</span></div>
  <div className="result-layout"><aside className="source-panel"><div className="panel-heading"><FileText size={16}/> ORIGINAL REQUEST <span>READ ONLY</span></div><div className="source-text" tabIndex={0} role="region" aria-label="Original source text">{active?.start!=null&&active.end!=null?<>{draft.review.source.slice(0,active.start)}<mark>{draft.review.source.slice(active.start,active.end)}</mark>{draft.review.source.slice(active.end)}</>:draft.review.source}</div><div className="source-foot"><ShieldCheck size={14}/> Select a quoted item to see its source.</div><div className="counts">{['Confirmed','Unclear','Missing'].map(s=><div key={s}><strong className={s.toLowerCase()}>{counts(s)}</strong><span>{s}</span></div>)}</div><div className="source-tip">Missing decisions come from a project checklist. Decide which ones apply to this project.</div></aside>
- <div className="review-panel"><div className="tabs" role="tablist" aria-label="Brief workspace" aria-orientation="horizontal">{workspaceTabs.map((name,i)=><WorkspaceButton role="tab" tabIndex={tab===name?0:-1} onKeyDown={e=>{const names=workspaceTabs;let next=i;if(e.key==='ArrowRight')next=(i+1)%3;else if(e.key==='ArrowLeft')next=(i+2)%3;else if(e.key==='Home')next=0;else if(e.key==='End')next=2;else return;e.preventDefault();setTab(names[next]);document.getElementById('tab-'+next)?.focus()}} aria-selected={tab===name} id={`tab-${i}`} aria-controls="tab-content" key={name} onClick={()=>setTab(name)}>{name}{name==='Review'&&<span>{draft.review.items.length}</span>}</WorkspaceButton>)}</div>
+ <div className="review-panel"><div className="tabs" role="tablist" aria-label="Brief workspace" aria-orientation="horizontal">{workspaceTabs.map((name,i)=><WorkspaceButton role="tab" tabIndex={tab===name?0:-1} onKeyDown={event=>handleTabKeyDown(event,i)} aria-selected={tab===name} id={`tab-${i}`} aria-controls="tab-content" key={name} onClick={()=>setTab(name)}>{name}{name==='Review'&&<span>{draft.review.items.length}</span>}</WorkspaceButton>)}</div>
  <div role="tabpanel" tabIndex={0} id="tab-content" aria-labelledby={`tab-${workspaceTabs.indexOf(tab)}`}>
  {tab==='Review'&&<>{filter==='Unclear'&&canExploreAI&&<p className="workspace-filter-hint">{
     hasUnclearEvidence?<>Choose <strong>Explore interpretations</strong> on any unclear requirement you want to investigate.</>:<>To explore a confirmed requirement, open <strong>All</strong> and select <strong>Needs clarification</strong> on its card.</>

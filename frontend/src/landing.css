@@ -13,3 +13,12 @@
 .review-feature-card p { color: #53684d; font-size: .875rem; line-height: 1.6; }
 .review-feature-card svg { color: #537842; }
 @media (max-width: 760px) { .review-features-grid { grid-template-columns: 1fr; } }
+
+.review-feature-card > [data-slot=card-content] { display: grid; grid-template-rows: auto auto auto 1fr; height: 100%; }
+.review-feature-preview { align-self: end; padding: .8rem; margin-top: .85rem; border-radius: .55rem; background: #edf2e5; font-size: .82rem; line-height: 1.55; }
+.review-feature-preview :is(ul, dl, p) { margin: .4rem 0 0; }
+.review-feature-preview ul { list-style: disc; padding-left: 1.2rem; }
+.review-feature-preview dl > div { display: grid; grid-template-columns: 3.5rem 1fr; gap: .4rem; }
+.review-feature-preview dt { color: #53684d; }
+.review-feature-preview dd { margin: 0; }
+.review-feature-preview dl div:last-child dd { font-weight: 700; }

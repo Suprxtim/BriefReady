@@ -14,13 +14,13 @@ type FollowUpChange =
 
 export type FollowUpSummary = FollowUpChange[];
 
-export function ReconciliationSummary({changes,briefEdited,onViewBrief}:{
- changes:FollowUpSummary;briefEdited?:boolean;onViewBrief:()=>void;
+export function ReconciliationSummary({changes,briefEdited,guided,onViewBrief}:{
+ changes:FollowUpSummary;briefEdited?:boolean;guided?:boolean;onViewBrief:()=>void;
 }){
  return <section id="follow-up-applied" className="follow-up-summary" tabIndex={-1} aria-labelledby="follow-up-summary-title">
   <div className="follow-up-summary-heading">
    <h3 id="follow-up-summary-title">Latest follow-up changes</h3>
-   <Button variant="outline" onClick={onViewBrief}>View updated brief</Button>
+   <Button variant="outline" onClick={onViewBrief}>{guided?'Next: View updated brief':'View updated brief'}</Button>
   </div>
   <p className="sr-only" role="status">Follow-up applied. Review the updated wording and rejected proposals.</p>
   {briefEdited&&<p>Your manual brief edits were kept. Review them against the updated evidence.</p>}
@@ -85,6 +85,7 @@ export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{d
  return <section id="brief-reconciliation" className="reconciliation" aria-labelledby="reconciliation-title" tabIndex={-1}>
   <h2 id="reconciliation-title">Brief Reconciliation</h2>
   <p>Bring in a client reply. Review each proposed change before updating the brief. Earlier evidence stays in the project. Follow-up proposals are temporary until applied; save your project after applying changes.</p>
+  {sampleFollowUp&&<p className="sample-context">The reply clarifies booking and capacity, moves the launch date, and raises an optional gallery. Decide which changes belong in the brief.</p>}
   <div className="follow-up-entry"><label htmlFor="follow-up">Client follow-up</label>
    {sampleFollowUp&&<Button variant="outline" size="sm" disabled={disabled||!!text} onClick={()=>{changeText(sampleFollowUp);document.getElementById('follow-up')?.focus()}}>Load sample follow-up</Button>}
   </div>
@@ -93,6 +94,7 @@ export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{d
   {disabled&&<p role="status">Updating or reviewing evidence. Your existing draft stays available.</p>}
   {error&&<div role="alert"><p>{error}</p><p>Your existing draft is unchanged.</p></div>}
   {reply&&<div><h3>Proposed changes</h3><p>Approval includes this evidence; it does not turn an Unclear label into a confirmed requirement. Same-category evidence may conflict: choose explicitly what to keep or replace.</p>
+   {sampleFollowUp&&reply.source===sampleFollowUp&&<p className="sample-context">To follow the sample, replace the original booking wording with instant confirmation, keep the waitlist rule alongside it, replace the old launch date, and reject the optional gallery.</p>}
    {!!reply.rejected.length&&<p>{reply.rejected.length} unverified item(s) excluded from these proposals.</p>}
    {!candidates.length&&<p>No new verified requirements found. Nothing was changed.</p>}
    {candidates.map(item=><article key={item.id}>

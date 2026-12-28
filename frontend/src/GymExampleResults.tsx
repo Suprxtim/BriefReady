@@ -39,6 +39,8 @@ export function GymExampleResults({onClose}:{onClose:()=>void}){
   <details>
    <summary>Brief Reconciliation</summary>
    <p>Sample client reply</p><blockquote>{results.follow_up}</blockquote>
+   <p><strong>Approved booking decisions</strong></p>
+   <ul className="sample-booking-decisions">{results.reconciliation.booking.map(rule=><li key={rule}>{rule}</li>)}</ul>
    <dl className="follow-up-comparison">
     <div><dt>Before</dt><dd>{results.reconciliation.before}</dd></div>
     <div><dt>After</dt><dd>{results.reconciliation.after}</dd></div>

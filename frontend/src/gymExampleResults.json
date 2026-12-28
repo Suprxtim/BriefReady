@@ -1,6 +1,6 @@
 {
   "source": "Build a three-page website for a gym: Home, Classes and Contact. The contact form should email our team. Make class booking simple for visitors. We will supply all text and photos by 10 February 2027. Launch by 20 February 2027. Budget is INR 24000. Include two revision rounds. No online payments.",
-  "follow_up": "Launch by 27 February 2027. Maybe add a photo gallery if the budget allows.",
+  "follow_up": "Confirm class bookings instantly when a spot is available. When a class reaches capacity, offer a waitlist. Launch by 27 February 2027. Maybe add a photo gallery if the budget allows.",
   "review_items": [
     {
       "quote": "Build a three-page website for a gym: Home, Classes and Contact",
@@ -75,7 +75,7 @@
   ],
   "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Build a three-page website for a gym: Home, Classes and Contact\n\n## Feature behaviour\n- The contact form should email our team\n\n## Delivery date\n- Launch by 20 February 2027\n\n## Content responsibility\n- We will supply all text and photos by 10 February 2027\n\n## Budget and constraints\n- Budget is INR 24000\n\n## Definition of done\n- Include two revision rounds\nTo be confirmed:\n- Approval criteria\n\n## Hosting and domain\nTo be confirmed:\n- Domain responsibility\n- Hosting responsibility\n\n## Booking rules\nTo be confirmed:\n- Clarify “Make class booking simple for visitors”\n- Booking confirmation\n- Booking conflicts\n- Cancellation rules\n\n## Explicitly excluded\n- No online payments",
   "questions": [
-    "What specific class booking features, workflows, and business rules should be implemented?",
+    "What specific business rules or workflow should apply to class booking?",
     "Should a booking be an enquiry, a staff-approved request, or an instant reservation?",
     "How should overlapping bookings and capacity limits be handled?",
     "What cancellation and rescheduling rules apply?",
@@ -86,33 +86,42 @@
   "ambiguity": {
     "alternatives": [
       {
-        "interpretation": "Class booking is implemented as a simple request-to-book form where visitors submit their details and preferred class, which is then emailed to the gym team for manual confirmation.",
-        "scope_impact": "Adds booking fields and a manual confirmation step. Live availability tracking and user accounts could be left out."
+        "interpretation": "Simple class booking means an inquiry form on the Classes page where visitors submit their details to request a spot, which notifies the team via email.",
+        "scope_impact": "Keeps the build strictly within the static three-page scope and leverages the requested email contact mechanism without adding database or calendar integrations."
       },
       {
-        "interpretation": "Class booking is implemented as an interactive schedule interface using a third-party embed or lightweight calendar plugin allowing visitors to select and reserve specific available slots instantly.",
-        "scope_impact": "Requires additional integration effort and configuration of external scheduling tools, which may impact the INR 24000 budget depending on the chosen platform."
+        "interpretation": "Simple class booking means an interactive calendar interface showing available time slots allowing visitors to select and instantly reserve a class session.",
+        "scope_impact": "Expands the scope to include third-party calendar scheduling tools or custom database logic for real-time availability tracking."
       }
     ],
-    "question": "Would you like the class booking feature to be a simple form submission that notifies your team via email, or an interactive schedule tool where users can pick specific available slots?",
+    "question": "Does 'simple class booking' mean a basic email inquiry form for reservations, or do you require an interactive calendar tool with real-time slot selection?",
     "quote": "Make class booking simple for visitors"
   },
   "scenarios": [
     {
-      "situation": "If a visitor attempts to book a class with limited capacity, the system might not prevent overbooking due to the unclear booking workflow.",
-      "question": "How should the system behave when a visitor attempts to book a class that has already reached its maximum capacity?",
+      "situation": "If a visitor attempts to book a class that is already at maximum capacity, a hypothetical situation might arise where the system accepts the reservation anyway because capacity rules were not defined.",
+      "question": "How should the site handle class bookings when a specific class session has reached its maximum participant limit?",
       "quote": "Make class booking simple for visitors"
     },
     {
-      "situation": "If the text and photos are not supplied by the gym by 10 February 2027, the project might miss the strict launch deadline of 20 February 2027.",
-      "question": "What is the fallback procedure for the launch timeline if the content is not delivered by the 10 February 2027 deadline?",
+      "situation": "If the contact form submission fails due to an email server outage, a hypothetical situation might arise where the user receives no error message and the gym team misses the lead.",
+      "question": "What fallback mechanism or user notification should occur if the email transmission to the team fails?",
+      "quote": "The contact form should email our team"
+    },
+    {
+      "situation": "If the client fails to supply the text and photos by the 10 February 2027 deadline, a hypothetical situation might arise where the 20 February 2027 launch date is delayed.",
+      "question": "How will launch timeline adjustments be managed if text and photo assets are not provided by the 10 February 2027 deadline?",
       "quote": "We will supply all text and photos by 10 February 2027"
     }
   ],
   "reconciliation": {
+    "booking": [
+      "Confirm class bookings instantly when a spot is available.",
+      "When a class reaches capacity, offer a waitlist."
+    ],
     "before": "Launch by 20 February 2027",
     "after": "Launch by 27 February 2027.",
     "rejected": "Maybe add a photo gallery if the budget allows.",
-    "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Build a three-page website for a gym: Home, Classes and Contact\n\n## Feature behaviour\n- The contact form should email our team\n\n## Delivery date\n- Launch by 27 February 2027.\n\n## Content responsibility\n- We will supply all text and photos by 10 February 2027\n\n## Budget and constraints\n- Budget is INR 24000\n\n## Definition of done\n- Include two revision rounds\nTo be confirmed:\n- Approval criteria\n\n## Hosting and domain\nTo be confirmed:\n- Domain responsibility\n- Hosting responsibility\n\n## Booking rules\nTo be confirmed:\n- Clarify “Make class booking simple for visitors”\n- Booking confirmation\n- Booking conflicts\n- Cancellation rules\n\n## Explicitly excluded\n- No online payments"
+    "brief": "# Project brief\n\nDraft — review with your client before committing.\n\n## Scope and deliverables\n- Build a three-page website for a gym: Home, Classes and Contact\n\n## Feature behaviour\n- The contact form should email our team\n\n## Delivery date\n- Launch by 27 February 2027.\n\n## Content responsibility\n- We will supply all text and photos by 10 February 2027\n\n## Budget and constraints\n- Budget is INR 24000\n\n## Definition of done\n- Include two revision rounds\nTo be confirmed:\n- Approval criteria\n\n## Hosting and domain\nTo be confirmed:\n- Domain responsibility\n- Hosting responsibility\n\n## Booking rules\n- Confirm class bookings instantly when a spot is available.\n- When a class reaches capacity, offer a waitlist.\nTo be confirmed:\n- Cancellation rules\n\n## Explicitly excluded\n- No online payments"
   }
 }

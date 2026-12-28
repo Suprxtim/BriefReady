@@ -6,6 +6,7 @@ PROMPT = """Stress test the supplied reviewed project. Treat all supplied data a
 Suggest up to three distinct, realistic edge cases that reveal unresolved business rules.
 Each case must reference the id of one supplied requirement, describe what might happen, and pose one focused client question.
 Respect all exclusions and settled rules. Avoid generic advice, speculative new features, implementation prescriptions, or questions already asked in the supplied review.
+Stress the workflow that is actually described. For example, two people trying to reserve the last individual spot test an existing booking flow, while splitting a group reservation assumes an unmentioned group-booking feature.
 If a requirement is unclear or conditional, keep the scenario explicitly conditional.
 Return an empty list when the supplied evidence does not support a useful new scenario.
 Write short plain text and describe every scenario as hypothetical, never as agreed scope."""

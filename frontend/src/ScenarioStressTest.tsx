@@ -5,8 +5,8 @@ import {requestStressTest, ReviewError, type StressScenario} from './api';
 import {useRetryDelay} from './useRetryDelay';
 import type {Draft} from './review';
 
-export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions}:{
- draft:Draft;disabled:boolean;onAddQuestion:(question:string)=>void;onViewQuestions?:()=>void;
+export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions,onNext}:{
+ draft:Draft;disabled:boolean;onAddQuestion:(question:string)=>void;onViewQuestions?:()=>void;onNext?:()=>void;
 }){
  const [scenarios,setScenarios]=useState<StressScenario[]|null>(null);
  const [dismissed,setDismissed]=useState<string[]>([]);
@@ -63,5 +63,6 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
     </article>;
    })}
   </div>}
+  {scenarios&&onNext&&<Button type="button" className="sample-next-step" disabled={disabled||busy} onClick={onNext}>Next: Review the client’s reply</Button>}
  </section>;
 }

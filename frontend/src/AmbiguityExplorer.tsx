@@ -5,8 +5,8 @@ import {ClientQuestionActions} from './ClientQuestionActions';
 import {useRetryDelay} from './useRetryDelay';
 import type {Draft, Item} from './review';
 
-export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuestions}:{
- draft:Draft;item:Item;disabled:boolean;onAddQuestion:(question:string)=>void;onViewQuestions?:()=>void;
+export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuestions,onNext}:{
+ draft:Draft;item:Item;disabled:boolean;onAddQuestion:(question:string)=>void;onViewQuestions?:()=>void;onNext?:()=>void;
 }){
  const [result,setResult]=useState<AmbiguityResult|null>(null);
  const [error,setError]=useState<ReviewError|null>(null);
@@ -51,5 +51,6 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
    <ClientQuestionActions question={result.question} existingQuestions={draft.questions} disabled={disabled}
     onAddQuestion={onAddQuestion} onViewQuestions={onViewQuestions}/>
   </div>}
+  {result&&onNext&&<Button type="button" size="sm" className="sample-next-step" disabled={disabled} onClick={onNext}>Next: Check booking edge cases</Button>}
  </section>;
 }

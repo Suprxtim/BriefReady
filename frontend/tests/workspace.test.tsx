@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
 import {createMemoryRouter,RouterProvider} from 'react-router-dom';
 import Workspace from '../src/Workspace';
-import {GUIDED_REQUEST,GUIDED_FOLLOW_UP} from '../src/guidedExample';
+import {GUIDED_REQUEST,GUIDED_FOLLOW_UP,GUIDED_BOOKING_QUOTE} from '../src/guidedExample';
 
 afterEach(()=>{cleanup();localStorage.clear()});
 const source='Build a contact form.';
@@ -315,6 +315,89 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
 });
 
 
+test('guided next steps take a judge from booking ambiguity to the reconciled brief',async()=>{
+ const makeItem=(id:string,quote:string,slot:string,sourceText:string,status='Confirmed')=>{
+  const start=sourceText.indexOf(quote);
+  assert.ok(start>=0);
+  return {...item,id,text:quote,quote,slot,start,end:start+quote.length,status};
+ };
+ const booking=makeItem('booking',GUIDED_BOOKING_QUOTE,'booking',GUIDED_REQUEST,'Unclear');
+ const oldDate=makeItem('old-date','Launch by 20 February 2027','deadline',GUIDED_REQUEST);
+ const instant=makeItem('instant','Confirm class bookings instantly when a spot is available.','booking',GUIDED_FOLLOW_UP);
+ const waitlist=makeItem('waitlist','When a class reaches capacity, offer a waitlist.','booking',GUIDED_FOLLOW_UP);
+ const date=makeItem('new-date','Launch by 27 February 2027.','deadline',GUIDED_FOLLOW_UP);
+ const gallery=makeItem('gallery','Maybe add a photo gallery if the budget allows.','scope',GUIDED_FOLLOW_UP,'Unclear');
+ const earlier=[booking,oldDate];
+ const proposals=[instant,waitlist,date,gallery];
+ const interpretations='Do visitors request a spot or book one instantly?';
+ const capacity='What should the next visitor see when the last spot is taken?';
+ const calls:string[]=[];
+ mount((path,body)=>{
+  calls.push(path);
+  if(path==='/api/analyze'){
+   const items=body.source===GUIDED_REQUEST?earlier:proposals;
+   assert.ok(body.source===GUIDED_REQUEST||body.source===GUIDED_FOLLOW_UP);
+   return Response.json({...review,source:body.source,items,extraction:{items}});
+  }
+  if(path==='/api/explore-ambiguity'){
+   assert.equal(body.item_id,booking.id);
+   return Response.json({question:interpretations,alternatives:[
+    {interpretation:'Email requests to staff',scope_impact:'Staff confirm each booking.'},
+    {interpretation:'Reserve available spots instantly',scope_impact:'Track remaining capacity.'},
+   ]});
+  }
+  if(path==='/api/stress-test')return Response.json({scenarios:[{requirement_id:booking.id,situation:'Two visitors try to book the last spot.',question:capacity}]});
+  assert.equal(path,'/api/compose');
+  const offset=body.source.length-GUIDED_FOLLOW_UP.length;
+  const items=[...earlier,...proposals.map(value=>({...value,start:value.start+offset,end:value.end+offset}))];
+  const actions=body.actions as {id:string;action:string}[];
+  if(actions.length)assert.deepEqual(actions.map(action=>action.id).sort(),[booking.id,oldDate.id,gallery.id].sort());
+  return Response.json({...review,source:body.source,items:items.map(value=>({...value,included:!actions.some(action=>action.id===value.id)})),
+   brief:`# Updated brief\n\n- ${instant.quote}\n- ${waitlist.quote}\n- ${date.quote}`});
+ },'/workspace?example=guided');
+
+ fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Start with Ambiguity Explorer'}));
+ assert.equal(calls.length,1);
+ fireEvent.click(screen.getByRole('button',{name:'Generate interpretations'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Add to client questions'}));
+ fireEvent.click(screen.getByRole('button',{name:'Next: Check booking edge cases'}));
+ const scenarios=screen.getByRole('region',{name:'Scenario Stress Test'});
+ await waitFor(()=>assert.ok(document.activeElement===scenarios));
+ assert.equal(calls.length,2);
+ fireEvent.click(screen.getByRole('tab',{name:/^Review/}));
+ assert.ok(screen.getByText(interpretations));
+ fireEvent.click(screen.getByRole('button',{name:'Next: Check booking edge cases'}));
+ assert.equal(calls.length,2);
+ fireEvent.click(within(scenarios).getByRole('button',{name:'Generate scenarios'}));
+ fireEvent.click(await within(scenarios).findByRole('button',{name:'Add to client questions'}));
+ fireEvent.click(within(scenarios).getByRole('button',{name:'Next: Review the client’s reply'}));
+ const field=screen.getByRole('textbox',{name:'Client follow-up'});
+ await waitFor(()=>assert.ok(document.activeElement===field));
+ assert.equal(calls.length,3);
+ fireEvent.click(screen.getByRole('button',{name:'Load sample follow-up'}));
+ fireEvent.click(screen.getByRole('button',{name:'Review follow-up'}));
+ await screen.findByRole('heading',{name:'Proposed changes'});
+ const reconciliation=screen.getByRole('region',{name:'Brief Reconciliation'});
+ for(const [proposal,choice] of [[instant,booking.id],[waitlist,'keep'],[date,oldDate.id],[gallery,'']] as const){
+  const card=within(reconciliation).getAllByRole('article').find(article=>within(article).queryByRole('heading',{name:proposal.text}))!;
+  fireEvent.click(within(card).getByRole('radio',{name:choice?'Approve':'Reject'}));
+  if(choice)fireEvent.change(within(card).getByRole('combobox'),{target:{value:choice}});
+ }
+ fireEvent.click(within(reconciliation).getByRole('button',{name:'Apply approved changes'}));
+ const summary=await screen.findByRole('region',{name:'Latest follow-up changes'});
+ assert.ok(within(summary).getByText('Rejected'));
+ fireEvent.click(within(summary).getByRole('button',{name:'Next: View updated brief'}));
+ const brief=screen.getByRole('region',{name:'Project brief preview'});
+ assert.ok(within(brief).getByText(waitlist.quote));
+ assert.ok(within(brief).getByText(date.quote));
+ assert.equal(within(brief).queryByText(gallery.quote),null);
+ fireEvent.click(screen.getByRole('tab',{name:'Client questions'}));
+ const questions=(screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value;
+ assert.ok(questions.includes(interpretations)&&questions.includes(capacity));
+ assert.deepEqual(calls,['/api/analyze','/api/explore-ambiguity','/api/stress-test','/api/analyze','/api/compose','/api/compose']);
+});
+
 for(const status of [429,503])test(`recorded gym results are available after HTTP ${status} without another AI call`,async()=>{
  let calls=0;
  mount((_path,body)=>{
@@ -332,6 +415,7 @@ for(const status of [429,503])test(`recorded gym results are available after HTT
  assert.ok(within(example).getByText('Brief Reconciliation'));
  assert.ok(within(example).getByText('Launch by 27 February 2027.',{selector:'dd'}));
  assert.ok(within(example).getByText('Maybe add a photo gallery if the budget allows.',{selector:'blockquote'}));
+ assert.ok(within(example).getByText('When a class reaches capacity, offer a waitlist.',{selector:'li'}));
  assert.equal(calls,2);
  assert.ok(screen.getByRole('region',{name:'Your request, made clearer'}));
  fireEvent.change(screen.getByRole('textbox',{name:'CLIENT REQUEST'}),{target:{value:GUIDED_REQUEST+' Add invoices.'}});

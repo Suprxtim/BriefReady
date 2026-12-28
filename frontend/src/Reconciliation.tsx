@@ -39,7 +39,7 @@ export function ReconciliationSummary({changes,briefEdited,guided,onViewBrief}:{
  </section>;
 }
 
-export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{draft:Draft;disabled:boolean;sampleFollowUp?:string;onBusy:(busy:boolean)=>void;onApply:(draft:Draft,summary:FollowUpSummary)=>void}){
+export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply,onSkip}:{draft:Draft;disabled:boolean;sampleFollowUp?:string;onBusy:(busy:boolean)=>void;onApply:(draft:Draft,summary:FollowUpSummary)=>void;onSkip?:()=>void}){
  const [text,setText]=useState(''),[reply,setReply]=useState<Review|null>(null),[choices,setChoices]=useState<Record<string,Choice>>({}),[error,setError]=useState('');
  const [cooldown,setCooldown]=useState<{until:number;apply:boolean}|null>(null);
  const pending=useRef(false);
@@ -83,6 +83,7 @@ export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{d
   setError('');
  }
  return <section id="brief-reconciliation" className="reconciliation" aria-labelledby="reconciliation-title" tabIndex={-1}>
+  {sampleFollowUp&&<p className="sample-step">3 of 3 · Review the reply</p>}
   <h2 id="reconciliation-title">Brief Reconciliation</h2>
   <p>Bring in a client reply. Review each proposed change before updating the brief. Earlier evidence stays in the project. Follow-up proposals are temporary until applied; save your project after applying changes.</p>
   {sampleFollowUp&&<p className="sample-context">The reply clarifies booking and capacity, moves the launch date, and raises an optional gallery. Decide which changes belong in the brief.</p>}
@@ -109,5 +110,6 @@ export function Reconciliation({draft,disabled,sampleFollowUp,onBusy,onApply}:{d
    </article>)}
    {!!candidates.length&&<><p>Manual brief and question edits will be preserved. Review them after applying changes; reset from evidence only when you choose.</p><Button disabled={disabled||!!retryLabel||candidates.some(i=>!choices[i.id]||(choices[i.id].decision==='approve'&&!choices[i.id].replace))||!candidates.some(i=>choices[i.id]?.decision==='approve')} onClick={()=>run(true)}>{retryLabel&&cooldown?.apply?retryLabel:'Apply approved changes'}</Button></>}
   </div>}
+  {onSkip&&<Button type="button" variant="outline" className="sample-next-step" disabled={disabled} onClick={onSkip}>Skip to the current brief</Button>}
  </section>;
 }

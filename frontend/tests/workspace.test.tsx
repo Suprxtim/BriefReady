@@ -303,7 +303,7 @@ test('guided sample is opt-in and tools focus their destination',async()=>{
  assert.ok(screen.getByRole('region',{name:'Original source text'}));
  fireEvent.click(screen.getByRole('button',{name:/Update from a client reply/}));
  const field=screen.getByRole('textbox',{name:'Client follow-up'}) as HTMLTextAreaElement;
- await waitFor(()=>assert.ok(document.activeElement===field,'Follow-up input should receive focus'));
+ await waitFor(()=>assert.ok(document.activeElement===screen.getByRole('region',{name:'Brief Reconciliation'}),'Reconciliation section should receive focus'));
  fireEvent.click(screen.getByRole('button',{name:'Load sample follow-up'}));
  assert.equal(field.value,GUIDED_FOLLOW_UP);
  assert.equal(calls,1);
@@ -372,8 +372,7 @@ test('guided next steps take a judge from booking ambiguity to the reconciled br
  fireEvent.click(within(scenarios).getByRole('button',{name:'Generate scenarios'}));
  fireEvent.click(await within(scenarios).findByRole('button',{name:'Add to client questions'}));
  fireEvent.click(within(scenarios).getByRole('button',{name:'Next: Review the client’s reply'}));
- const field=screen.getByRole('textbox',{name:'Client follow-up'});
- await waitFor(()=>assert.ok(document.activeElement===field));
+ await waitFor(()=>assert.ok(document.activeElement===screen.getByRole('region',{name:'Brief Reconciliation'})));
  assert.equal(calls.length,3);
  fireEvent.click(screen.getByRole('button',{name:'Load sample follow-up'}));
  fireEvent.click(screen.getByRole('button',{name:'Review follow-up'}));
@@ -396,6 +395,67 @@ test('guided next steps take a judge from booking ambiguity to the reconciled br
  const questions=(screen.getByRole('textbox',{name:/questions/i}) as HTMLTextAreaElement).value;
  assert.ok(questions.includes(interpretations)&&questions.includes(capacity));
  assert.deepEqual(calls,['/api/analyze','/api/explore-ambiguity','/api/stress-test','/api/analyze','/api/compose','/api/compose']);
+});
+
+test('guided steps can skip both quota-blocked tools and reach the follow-up heading',async()=>{
+ const start=GUIDED_REQUEST.indexOf('class booking simple');
+ const booking={...item,id:'booking',quote:'class booking simple',text:'Class booking',slot:'booking',status:'Unclear',start,end:start+'class booking simple'.length};
+ const calls:string[]=[];
+ mount(path=>{
+  calls.push(path);
+  if(path==='/api/analyze')return Response.json({...review,source:GUIDED_REQUEST,items:[booking]});
+  return Response.json({detail:'Daily AI allowance reached.'},{status:429,headers:{'Retry-After':'3600'}});
+ },'/workspace?example=guided');
+ fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ fireEvent.click(await screen.findByRole('button',{name:'Start with Ambiguity Explorer'}));
+ const explorer=screen.getByRole('region',{name:'Ambiguity Explorer for Class booking'});
+ assert.ok(within(explorer).getByText('1 of 3 · Clarify booking'));
+ assert.ok(within(explorer).getByRole('button',{name:'Skip to booking edge cases'}));
+ fireEvent.click(within(explorer).getByRole('button',{name:'Generate interpretations'}));
+ await within(explorer).findByRole('alert');
+ fireEvent.click(within(explorer).getByRole('button',{name:'Skip to booking edge cases'}));
+ const stress=screen.getByRole('region',{name:'Scenario Stress Test'});
+ assert.ok(within(stress).getByText('2 of 3 · Check edge cases'));
+ fireEvent.click(within(stress).getByRole('button',{name:'Generate scenarios'}));
+ await within(stress).findByRole('alert');
+ fireEvent.click(within(stress).getByRole('button',{name:'Skip to the client’s reply'}));
+ const reconciliation=screen.getByRole('region',{name:'Brief Reconciliation'});
+ assert.ok(within(reconciliation).getByText('3 of 3 · Review the reply'));
+ await waitFor(()=>assert.ok(document.activeElement===reconciliation));
+ fireEvent.click(within(reconciliation).getByRole('button',{name:'Load sample follow-up'}));
+ assert.equal((within(reconciliation).getByLabelText('Client follow-up') as HTMLTextAreaElement).value,GUIDED_FOLLOW_UP);
+ fireEvent.click(within(reconciliation).getByRole('button',{name:'Skip to the current brief'}));
+ assert.ok(screen.getByRole('region',{name:'Project brief preview'}));
+ assert.deepEqual(calls,['/api/analyze','/api/explore-ambiguity','/api/stress-test']);
+});
+
+for(const bookingStatus of ['missing','Confirmed'])test(`guided review explains a ${bookingStatus} booking card without opening unrelated evidence`,async()=>{
+ const quote='Make class booking simple for visitors';
+ const start=GUIDED_REQUEST.indexOf(quote);
+ const otherQuote='The contact form should email our team';
+ const otherStart=GUIDED_REQUEST.indexOf(otherQuote);
+ const other={...item,text:'Contact form',quote:otherQuote,status:'Unclear',start:otherStart,end:otherStart+otherQuote.length};
+ const booking={...item,id:'booking',text:quote,quote,slot:'booking',status:'Confirmed',start,end:start+quote.length};
+ const items=bookingStatus==='missing'?[other]:[other,booking];
+ mount(()=>Response.json({...review,source:GUIDED_REQUEST,items}),'/workspace?example=guided');
+ fireEvent.click(screen.getByRole('button',{name:'Review sample'}));
+ fireEvent.click(await screen.findByRole('tab',{name:'Refine'}));
+ fireEvent.click(screen.getByRole('button',{name:/Explore unclear requirements/}));
+ await waitFor(()=>assert.equal(document.activeElement?.id,'sample-start'));
+ assert.equal(screen.queryByRole('region',{name:/Ambiguity Explorer for/}),null);
+ if(bookingStatus==='missing'){
+  assert.ok(screen.getByText(/booking wording wasn’t found/));
+  fireEvent.change(screen.getByRole('textbox',{name:'CLIENT REQUEST'}),{target:{value:'An unreviewed edit to the sample request.'}});
+  const opener=screen.getByRole('button',{name:'View saved sample results'});
+  fireEvent.click(opener);
+  const saved=screen.getByRole('region',{name:'Sample review results'});
+  fireEvent.click(within(saved).getByRole('button',{name:'Close example results'}));
+  await waitFor(()=>assert.ok(document.activeElement===opener));
+ }else{
+  assert.ok(screen.getByText(/marked booking as Confirmed/));
+  fireEvent.click(screen.getByRole('button',{name:'Find the booking card'}));
+  await waitFor(()=>assert.equal(document.activeElement?.id,'review-item-booking'));
+ }
 });
 
 for(const status of [429,503])test(`recorded gym results are available after HTTP ${status} without another AI call`,async()=>{

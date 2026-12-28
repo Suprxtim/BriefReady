@@ -38,6 +38,7 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
  }
 
  return <section id="scenario-stress-test" className="reconciliation" aria-labelledby="stress-test-heading" aria-busy={busy} tabIndex={-1}>
+  {onNext&&<p className="sample-step">2 of 3 · Check edge cases</p>}
   <h2 id="stress-test-heading">Scenario Stress Test</h2>
   <p>Find edge cases in your reviewed brief and ask the client how to handle them. Scenarios are hypothetical. Questions you add can be saved with your draft.</p>
   {error?.retryable!==false&&<Button type="button" disabled={disabled||busy||!!retryLabel} onClick={generate}>
@@ -63,6 +64,8 @@ export function ScenarioStressTest({draft,disabled,onAddQuestion,onViewQuestions
     </article>;
    })}
   </div>}
-  {scenarios&&onNext&&<Button type="button" className="sample-next-step" disabled={disabled||busy} onClick={onNext}>Next: Review the client’s reply</Button>}
+  {onNext&&<Button type="button" variant={visible?.length?'default':'outline'} className="sample-next-step" disabled={disabled||busy} onClick={onNext}>
+   {visible?.length?'Next: Review the client’s reply':'Skip to the client’s reply'}
+  </Button>}
  </section>;
 }

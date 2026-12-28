@@ -36,6 +36,7 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
  }
 
  return <section className="ambiguity-panel" aria-label={`Ambiguity Explorer for ${item.text}`} aria-busy={busy}>
+  {onNext&&<p className="sample-step">1 of 3 · Clarify booking</p>}
   <p>Consider possible meanings before asking the client what they intend.</p>
   {!result&&(!error||error.retryable)&&<Button type="button" size="sm" variant="outline" data-explore-generation disabled={disabled||busy||!!retryLabel} onClick={explore}>
    {busy?'Exploring…':retryLabel??(error?'Retry exploration':'Generate interpretations')}
@@ -51,6 +52,8 @@ export function AmbiguityExplorer({draft,item,disabled,onAddQuestion,onViewQuest
    <ClientQuestionActions question={result.question} existingQuestions={draft.questions} disabled={disabled}
     onAddQuestion={onAddQuestion} onViewQuestions={onViewQuestions}/>
   </div>}
-  {result&&onNext&&<Button type="button" size="sm" className="sample-next-step" disabled={disabled} onClick={onNext}>Next: Check booking edge cases</Button>}
+  {onNext&&<Button type="button" size="sm" variant={result?'default':'outline'} className="sample-next-step" disabled={disabled||busy} onClick={onNext}>
+   {result?'Next: Check booking edge cases':'Skip to booking edge cases'}
+  </Button>}
  </section>;
 }

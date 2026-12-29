@@ -21,7 +21,7 @@
  --color-destructive: #ac4f3a;
  --color-border: var(--border);
  --color-input: var(--border);
- --color-ring: #7b986b;
+ --color-ring: #3f6546;
  --radius-sm: calc(var(--radius) - 4px);
  --radius-md: calc(var(--radius) - 2px);
  --radius-lg: var(--radius);
@@ -31,6 +31,14 @@
 :root {
  --background:#f6f5ef; --foreground:#254537; --card:#fffef9;
  --primary:#244c3a; --primary-foreground:#fffef5; --secondary:#edf1e5;
- --muted:#eeefe7; --muted-foreground:#6d7968; --accent:#e6edcf;
+ --muted:#eeefe7; --muted-foreground:#53684d; --accent:#e6edcf;
+ --text-secondary:#53684d; --text-action:#385539; --text-on-dark:#dce8cc;
+ --text-body:15px; --text-control:14px; --text-label:12px;
+ --status-confirmed:#385d32; --status-unclear:#704e1b; --status-missing:#774831;
  --border:#dce1d2; --radius:.75rem;
+}
+
+:is(.landing, .workspace-page, .shadcn-confirm, .manual-copy, .mobile-nav) :focus-visible {
+ outline: 2px solid #3f6546;
+ outline-offset: 2px;
 }

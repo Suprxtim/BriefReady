@@ -12,5 +12,5 @@ var/
 !.env.production.example
 !.env.vercel.example
 .vercel/
-public/
+/public/
 backend/web/

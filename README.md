@@ -6,7 +6,16 @@ BriefReady helps freelancers and small teams turn informal client requests into 
 
 **[Open BriefReady](https://brief-ready-six-drab.vercel.app/) · [Try a sample request](https://brief-ready-six-drab.vercel.app/workspace?example=guided) · [Review your own request](https://brief-ready-six-drab.vercel.app/workspace)**
 
-![BriefReady landing page](docs/assets/landing.jpg)
+![BriefReady preview showing confirmed, unclear, and missing requirements](frontend/public/assets/briefready-share-v1.png)
+
+## Try the guided sample
+
+1. Open [the guided workspace](https://brief-ready-six-drab.vercel.app/workspace?example=guided). Choose **View sample results** to see recorded output without using AI, or **Review sample** to work through a live review.
+2. In **Review**, open **Ambiguity Explorer** on the booking requirement. Compare an enquiry form with instant reservations and add a question if it would help clarify scope.
+3. In **Refine**, choose **Check edge cases**. Use **Scenario Stress Test** to review cases such as a class reaching capacity. Add relevant questions or dismiss scenarios you do not need.
+4. In **Refine**, choose **Update from a client reply**, then **Load sample follow-up** and **Review follow-up**. Approve or reject each proposal and select a replacement where applicable. After applying changes, compare the earlier and updated wording and review any rejected proposals.
+
+The live guide includes next-step and skip controls. The recorded results are read-only.
 
 ## How it works
 
@@ -39,8 +48,6 @@ BriefReady helps freelancers and small teams turn informal client requests into 
 | Brief and deliverables | Edit the brief, track checklist items, and copy or export your work as Markdown. |
 | Draft recovery | Save and restore a draft on the current browser. Failed AI requests preserve the open draft for retry. |
 
-The guided sample includes a matching client follow-up. **View sample results** opens a read-only recorded walkthrough without using an AI call.
-
 ## Architecture
 
 ```mermaid
@@ -55,7 +62,7 @@ flowchart LR
     Compose --> Validate
 ```
 
-AI proposes requirements and labels. Server-side code validates the response and exact source spans, applies evidence and uncertainty rules, identifies relevant open decisions and assembles the brief. The same API also generates interpretations and edge cases from reviewed evidence. Human review updates and approved follow-up changes are applied through `/api/compose` without another model request. Manual brief and question edits remain in the browser and survive review updates.
+AI proposes requirements and labels. Server-side code validates the response and exact source spans, applies evidence and uncertainty rules, identifies relevant open decisions and assembles the brief. The same API also generates interpretations and edge cases from reviewed evidence. Reviewing a client reply uses the analysis endpoint. Applying approved updates uses `/api/compose`, which keeps earlier evidence traceable without calling the model again. Manual brief and question edits remain in the browser and survive review updates.
 
 | Layer | Implementation |
 | --- | --- |
@@ -100,7 +107,7 @@ python -m pip install -r backend/requirements.txt
 if [ ! -f .env ]; then cp .env.example .env; fi
 ```
 
-Open `.env` in your editor and set `GEMINI_API_KEY`. Keep it server-side; do not use a `VITE_` prefix or commit the file. `GEMINI_MODEL` must name a model available to your account that supports the application's structured output.
+For AI reviews, open `.env` and set `GEMINI_API_KEY`. Keep the key server-side in the gitignored `.env` file. `GEMINI_MODEL` must name a model available to your account that supports structured output. Leave the key blank to use the default limited local review mode or explore the recorded sample results.
 
 ### 3. Build and stage the frontend
 
@@ -124,6 +131,8 @@ python -m uvicorn backend.main:app --env-file .env --host 127.0.0.1 --port 8000 
 
 Open **http://127.0.0.1:8000/** or **http://127.0.0.1:8000/workspace**.
 
+Check [local readiness](http://127.0.0.1:8000/api/ready) if the workspace cannot connect. Readiness checks the app and usage store without spending an AI call.
+
 If port 8000 is occupied, choose another port with `--port 8002`. The Windows `start.ps1` shortcut is also available after dependencies are installed; it builds only when no frontend build exists, so it is not a substitute for rebuilding updated frontend code.
 
 ### Frontend development with hot reload
@@ -140,7 +149,7 @@ Open the URL printed by Vite. Its `/api` proxy targets `127.0.0.1:8000`; keep th
 
 ### Local review mode
 
-With no AI key and `ALLOW_LOCAL_MODE=true`, the app explicitly identifies itself as **Local review**. It uses limited sentence/word checks and keeps extracted requirements Unclear rather than pretending they were confirmed by AI. Set `ALLOW_LOCAL_MODE=false` to require AI. Provider failures never silently switch an AI review to local mode.
+With no AI key and `ALLOW_LOCAL_MODE=true`, the workspace shows **Local review** and labels locally extracted requirements as **Unclear**. Live interpretations, scenario generation, and follow-up analysis require AI. Recorded sample results are available in either mode. Set `ALLOW_LOCAL_MODE=false` to require AI for request analysis.
 
 ## Configuration
 
@@ -169,7 +178,7 @@ The public deployment uses the repository root and Vercel's **FastAPI** preset. 
 2. Import the repository into Vercel with root directory `./`.
 3. Add server-only variables from `.env.vercel.example`, including a stable random `USAGE_CLIENT_SALT`, `APP_ENV=production`, `ALLOW_LOCAL_MODE=false` and `USAGE_BACKEND=upstash`.
 4. Retain the checked-in build configuration and rewrites. The build runs `scripts/build_vercel.py` to compile, scan and stage frontend assets.
-5. Keep AI paused initially, check public routes/readiness, then enable AI and verify a synthetic request.
+5. Set `AI_ENABLED=false` for the first deployment. Open `/`, `/workspace`, and `/api/ready`. Once those checks pass, set `AI_ENABLED=true`, redeploy, and verify a synthetic request in the workspace.
 
 Add custom domains to `APP_ALLOWED_HOSTS` without a scheme or port. Exact valid Vercel deployment hostnames are added automatically. Keep the production namespace and salt stable across releases; changing them can reset operational allowances.
 
@@ -190,15 +199,16 @@ Review endpoints enforce same-origin browser access, body-size limits and usage 
 
 ## Testing and evaluation
 
-With the backend virtual environment active:
+With the backend virtual environment active, run these commands from the repository root. The frontend build runs first because backend routing tests use the compiled assets.
 
 ```bash
 python -m pip install -r backend/requirements-dev.txt
-python -m pytest backend/tests -q
 cd frontend
-npm test
+npm ci
 npm run build
+npm test
 cd ..
+python -m pytest backend/tests -q
 python scripts/check_secrets.py
 ```
 
